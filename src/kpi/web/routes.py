@@ -10,6 +10,8 @@ et chaque écriture est validée (ou annulée) dans la foulée, avant la
 redirection.
 """
 
+import os
+
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -21,11 +23,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from kpi import __version__
+from kpi import ga4
 from kpi.bdd.connexion import BaseDonnees
 from kpi.bdd.modeles import (
     DETAIL_NON_DEFINI,
     SEPARATEUR_COUPLE,
     DossierRepository,
+    GoogleAnalyticsRepository,
     ParametreRepository,
     PersonneRepository,
     ReferentielRepository,
@@ -35,6 +39,7 @@ from kpi.bdd.modeles import (
     libelle_couple,
     normaliser_detail,
 )
+from kpi.ga4 import ErreurGA4
 from kpi.kpi.indicateurs import (
     REGISTRE_INDICATEURS,
     TauxGhosting,
@@ -346,6 +351,9 @@ class ApplicationWeb:
         # Routes pour la consultation des KPI
         _app.get("/kpi")(self.page_kpi)
         _app.get("/kpi/{_indicateur}")(self.page_kpi_indicateur)
+        # Page du connecteur Google Analytics 4 (GA4)
+        _app.get("/ga4")(self.page_ga4)
+        _app.post("/ga4/recuperer")(self.recuperer_donnees_ga4)
 
     def _ouvrir_base(self) -> BaseDonnees:
         """Ouvre une connexion vers la base (le schéma est créé au besoin)."""
@@ -2426,6 +2434,123 @@ class ApplicationWeb:
         _parametre = "erreur" if erreur else "message"
         return RedirectResponse(
             f"/listes?{_parametre}={quote(_message)}", status_code=303
+        )
+
+    # ------------------------------------------------------------------
+    # Connecteur Google Analytics 4 (GA4)
+    # ------------------------------------------------------------------
+
+    def page_ga4(self, _requete: Request):
+        """Affiche la page du connecteur GA4 (formulaire et relevés).
+
+        La page propose la période à récupérer et affiche le dernier
+        relevé enregistré en base (date et origine), import du classeur
+        ou API.
+        """
+        _base = self._ouvrir_base()
+        try:
+            _releve = GoogleAnalyticsRepository(_base).dernier_releve()
+        finally:
+            _base.fermer()
+        _contexte = {
+            "requete": _requete,
+            "property_id": os.environ.get("KPI_GA4_PROPERTY_ID", ""),
+            "chemin_cle": os.environ.get(
+                "KPI_GA4_CREDENTIALS", ga4.CHEMIN_CLE_DEFAUT
+            ),
+            "dernier_releve": _releve,
+            "annee_courante": date.today().year,
+            "message_info": _requete.query_params.get("message_info", ""),
+            "message_erreur": _requete.query_params.get("erreur", ""),
+        }
+        return self.modeles.TemplateResponse(
+            _requete, "ga4.html", _contexte
+        )
+
+    async def recuperer_donnees_ga4(
+        self, _requete: Request
+    ) -> RedirectResponse:
+        """Récupère les données GA4 de la période puis les enregistre.
+
+        Chaque mois de la période est enregistré avec
+        ``origine="api"`` dans les tables GA : le remplacement des
+        valeurs existantes (et non leur duplication) est garanti par
+        les méthodes idempotentes du dépôt. Toute erreur (clé absente,
+        propriété inaccessible, période invalide) redirige vers la page
+        avec un message clair, sans rien écrire en base.
+        """
+        self._verifier_origine(_requete)
+        _formulaire = await _requete.form()
+        _property_id = str(_formulaire.get("property_id") or "").strip()
+        _annee_debut = str(_formulaire.get("annee_debut") or "").strip()
+        _mois_debut = str(_formulaire.get("mois_debut") or "").strip()
+        _annee_fin = str(_formulaire.get("annee_fin") or "").strip()
+        _mois_fin = str(_formulaire.get("mois_fin") or "").strip()
+        _chemin_cle = os.environ.get(
+            "KPI_GA4_CREDENTIALS", ga4.CHEMIN_CLE_DEFAUT
+        )
+        try:
+            if not _property_id.isdigit():
+                raise ErreurGA4(
+                    "Identifiant de propriété GA4 manquant ou non "
+                    "numérique : saisissez le « Property ID » affiché "
+                    "dans GA4 (Admin → Propriété)."
+                )
+            try:
+                _annees_mois = [
+                    int(_valeur)
+                    for _valeur in (
+                        _annee_debut, _mois_debut, _annee_fin, _mois_fin
+                    )
+                ]
+            except ValueError:
+                raise ErreurGA4(
+                    "Période invalide : l'année et le mois de chaque "
+                    "borne doivent être des nombres."
+                ) from None
+            _rapport = ga4.recuperer_periode(
+                _property_id, _chemin_cle, *_annees_mois
+            )
+            _base = self._ouvrir_base()
+            try:
+                _depot = GoogleAnalyticsRepository(_base)
+                for _mois in _rapport["mois"]:
+                    _depot.enregistrer_visiteurs(
+                        _mois["annee"],
+                        _mois["mois"],
+                        _mois["visiteurs"],
+                        _origine="api",
+                    )
+                    for _canal, _visiteurs in _mois["canaux"].items():
+                        _depot.enregistrer_canal(
+                            _mois["annee"],
+                            _mois["mois"],
+                            _canal,
+                            _visiteurs,
+                            _origine="api",
+                        )
+                    for _terme, _occurrences in _mois["requetes"].items():
+                        _depot.enregistrer_requete(
+                            _mois["annee"],
+                            _mois["mois"],
+                            _terme,
+                            _occurrences,
+                            _origine="api",
+                        )
+                _base.valider()
+            except Exception:
+                _base.annuler()
+                raise
+            finally:
+                _base.fermer()
+        except ErreurGA4 as _erreur:
+            return RedirectResponse(
+                f"/ga4?erreur={quote(str(_erreur))}", status_code=303
+            )
+        return RedirectResponse(
+            "/ga4?message_info="
+            + quote(f"{_rapport['nb_mois']} mois récupérés depuis GA4."),
+            status_code=303,
         )
 
     # ------------------------------------------------------------------

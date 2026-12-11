@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🔌 Connecteur Google Analytics 4 (GA4)</title>
+<style>
+@font-face {
+    font-family: "Fraunces";
+    font-style: normal;
+    font-weight: 600;
+    src: url("../polices/fraunces-600.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Red Hat Display";
+    font-style: normal;
+    font-weight: 400;
+    src: url("../polices/red-hat-display-400.woff2")
+        format("woff2");
+}
+@font-face {
+    font-family: "Red Hat Display";
+    font-style: normal;
+    font-weight: 700;
+    src: url("../polices/red-hat-display-700.woff2")
+        format("woff2");
+}
+
+:root {
+    --jaune: #ECD981;
+    --bleu: #C1D3CE;
+    --vert-clair: #D1CF95;
+    --vert: #879675;
+    --beige: #F4F2ED;
+    --sapin: #353F38;
+    --sapin-doux: #757B74;
+    --vert-fonce: #475836;
+    --bord-clair: #D0D3C5;
+    --encre: var(--sapin);
+    --encre-doux: var(--sapin-doux);
+    --fond: var(--beige);
+    --carte: #FBFBF9;
+    --bord: var(--bord-clair);
+    --accent: var(--vert-fonce);
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: "Red Hat Display", "Segoe UI", system-ui,
+        -apple-system, sans-serif;
+    color: var(--encre);
+    background-color: var(--fond);
+    background-image:
+        linear-gradient(rgba(135, 150, 117, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(135, 150, 117, .07) 1px, transparent 1px);
+    background-size: 24px 24px;
+    line-height: 1.5;
+}
+main.contenu {
+    max-width: 50em;
+    margin: 1.5rem auto 3rem;
+    padding: 1.5rem 2rem;
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(53, 63, 56, .08);
+}
+h1, h2 {
+    font-family: "Fraunces", Georgia, "Times New Roman", serif;
+    font-weight: 600;
+}
+h1 {
+    border-bottom: 2px solid var(--bord);
+    padding-bottom: 0.3em;
+    letter-spacing: .01em;
+}
+h2 {
+    border-bottom: 1px solid var(--bord);
+    padding-bottom: 0.2em;
+    margin-top: 1.8em;
+}
+a {
+    color: var(--accent);
+}
+table {
+    border-collapse: collapse;
+    margin: 1em 0;
+}
+th, td {
+    border: 1px solid var(--bord);
+    padding: 0.4em 0.7em;
+}
+th {
+    background: #E3E8E3;
+}
+code {
+    background: #EAE6DC;
+    border-radius: 4px;
+    padding: 0.1em 0.3em;
+    font-size: 0.9em;
+}
+pre {
+    background: #EAE6DC;
+    border: 1px solid var(--bord);
+    border-radius: 8px;
+    padding: 0.8em 1em;
+    overflow-x: auto;
+}
+pre code {
+    background: none;
+    padding: 0;
+}
+pre.mermaid {
+    background: none;
+    border: none;
+    padding: 0;
+    overflow: visible;
+    text-align: center;
+}
+blockquote {
+    border-left: 4px solid var(--vert);
+    margin: 1em 0;
+    padding: 0.2em 1em;
+    color: var(--encre-doux);
+}
+img {
+    max-width: 100%;
+}
+</style>
+</head>
+<body>
+<main class="contenu">
+<h1>🔌 Connecteur Google Analytics 4 (GA4)</h1>
+<p>Le connecteur récupère les relevés Google Analytics — visiteurs mensuels,
+répartition par canal, requêtes de recherche — directement depuis l'API
+GA4, sans saisie manuelle. Il complète l'import initial du classeur
+(voir <a href="import-initial.html">import-initial.md</a>) : les mêmes tables sont
+alimentées, avec <code>origine = "api"</code> au lieu de <code>"manuel"</code>.</p>
+<h2>🧭 Vue d'ensemble</h2>
+<pre class="mermaid">flowchart LR
+    A[&quot;🖱️ Page /ga4\n(period + Property ID)&quot;] --&gt; B[&quot;POST /ga4/recuperer&quot;]
+    B --&gt; C[&quot;kpi.ga4.recuperer_periode\n(client GA4, compte de service)&quot;]
+    C --&gt; D[&quot;GoogleAnalyticsRepository\n(origine='api', idempotent)&quot;]
+    D --&gt; E[(&quot;SQLite\nga_visiteurs / ga_canaux / ga_requetes&quot;)]
+</pre>
+<p>Le module <code>src/kpi/ga4.py</code> isole toute la logique d'appel à l'API : le
+reste de l'application ne manipule jamais la bibliothèque
+<code>google-analytics-data</code> directement (les tests injectent un faux client
+GA4, aucune requête réseau n'est émise).</p>
+<h2>🔑 Créer le compte de service (une seule fois)</h2>
+<ol>
+<li>Ouvrir <a href="https://console.cloud.google.com/">Google Cloud Console</a> et
+   créer un projet (ou réutiliser un projet existant) ;</li>
+<li>Activer l'API <strong>Google Analytics Data API v1</strong> (menu « APIs et
+   services → Bibliothèque ») ;</li>
+<li>Menu « IAM et administration → Comptes de service → Créer un compte
+   de service » (nom libre, ex. <code>kpi-lecture</code>) ;</li>
+<li>Sur le compte de service créé : onglet « Clés → Ajouter une clé →
+   Créer une clé <strong>JSON</strong> » : le fichier est téléchargé ;</li>
+<li>Renommer le fichier téléchargé en <code>ga4-credentials.json</code> et le placer
+   à la racine du projet (à côté de <code>kpi.sqlite3</code>) — le fichier est
+   exclu du dépôt par <code>.gitignore</code> (<code>ga4-credentials.json</code>,
+   <code>*-credentials.json</code>) : <strong>il ne quitte jamais la machine</strong> ;</li>
+<li>Dans <a href="https://analytics.google.com/">GA4</a> : « Admin → Gestion des
+   accès à la propriété → + » puis ajouter l'adresse email du compte de
+   service (visible dans Cloud Console, forme
+   <code>kpi-lecture@projet.iam.gserviceaccount.com</code>) avec le rôle
+   <strong>Lecteur</strong> ;</li>
+<li>Noter le <strong>Property ID</strong> : numéro affiché dans « Admin → Propriété →
+   Détails de la propriété » (par ex. <code>123456789</code>).</li>
+</ol>
+<h2>⚙️ Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Variable d'environnement</th>
+<th>Rôle</th>
+<th>Défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KPI_GA4_PROPERTY_ID</code></td>
+<td>pré-remplit le champ « Property ID » de la page <code>/ga4</code></td>
+<td>— (saisi dans le formulaire)</td>
+</tr>
+<tr>
+<td><code>KPI_GA4_CREDENTIALS</code></td>
+<td>chemin du fichier de clé JSON</td>
+<td><code>ga4-credentials.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Les deux sont facultatives : sans rien configurer, le Property ID se
+saisit dans la page et la clé est cherchée à la racine du projet.</p>
+<h2>🖥️ Utilisation</h2>
+<p>Onglet <strong>GA4</strong> de l'application :</p>
+<ol>
+<li>Saisir le Property ID et la période (mois/année de début et de fin) ;</li>
+<li>« Récupérer les données GA4 » : chaque mois de la période fait
+   l'objet d'une requête (visiteurs totaux, canaux, requêtes de
+   recherche) puis est enregistré ;</li>
+<li>La page confirme le nombre de mois récupérés et affiche la date du
+   dernier relevé en base.</li>
+</ol>
+<p>Erreurs courantes, affichées en clair sur la page :</p>
+<table>
+<thead>
+<tr>
+<th>Symptôme</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>« Clé du compte de service introuvable »</td>
+<td>le fichier JSON est absent du chemin attendu</td>
+</tr>
+<tr>
+<td>« Clé du compte de service invalide »</td>
+<td>le fichier JSON n'est pas une clé de compte de service</td>
+</tr>
+<tr>
+<td>« Propriété GA4 … inaccessible »</td>
+<td>Property ID erroné, compte de service sans accès Lecteur, quota dépassé ou réseau coupé</td>
+</tr>
+</tbody>
+</table>
+<p>Aucune donnée n'est écrite en cas d'erreur : l'enregistrement ne
+commence qu'après la récupération complète de la période.</p>
+<h2>🗄️ Stockage et idempotence</h2>
+<p>Les trois tables existantes sont réutilisées sans modification du
+schéma :</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ga_visiteurs</code></td>
+<td>visiteurs uniques du mois (métrique GA4 <code>totalUsers</code>, agrégée sur le mois)</td>
+</tr>
+<tr>
+<td><code>ga_canaux</code></td>
+<td>visiteurs du mois par canal (dimension <code>sessionDefaultChannelGroup</code>)</td>
+</tr>
+<tr>
+<td><code>ga_requetes</code></td>
+<td>requêtes de recherche du mois (dimension <code>searchTerm</code>, vide si le site n'expose pas de recherche interne)</td>
+</tr>
+</tbody>
+</table>
+<p>Chaque écriture passe par <code>GoogleAnalyticsRepository</code> avec
+<code>origine="api"</code> : les méthodes <code>enregistrer_*</code> sont idempotentes
+(<code>ON CONFLICT DO UPDATE</code>) — relancer la même période remplace les
+valeurs, sans jamais dupliquer de lignes.</p>
+<h2>🧪 Tests</h2>
+<p><code>tests/test_ga4.py</code> — le client GA4 est remplacé par un faux objet
+retournant des réponses enregistrées (12 visiteurs témoins, canaux
+180 + 132 = 312, requête « photographe versailles » 12) :</p>
+<ul>
+<li>valeurs retournées par <code>ConnecteurGA4</code> (visiteurs, canaux, requêtes) ;</li>
+<li>boucle de <code>recuperer_periode</code> sur une période à cheval sur deux
+  années (2026-11 → 2027-01 = 3 mois) ;</li>
+<li>page <code>GET /ga4</code> (formulaire, lien de navigation) ;</li>
+<li><code>POST /ga4/recuperer</code> : enregistrement en base, message d'erreur sans
+  clé, Property ID invalide, idempotence (double récupération sans
+  doublon), refus 403 d'une origine externe.</li>
+</ul>
+</main>
+<script src="../mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

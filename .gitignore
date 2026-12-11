@@ -17,3 +17,7 @@ kpi.sqlite3
 
 # Classeur de données réelles (contient des noms de clients)
 KPI.xlsx
+
+# Clé du compte de service Google Analytics 4 (connecteur GA4)
+ga4-credentials.json
+*-credentials.json
