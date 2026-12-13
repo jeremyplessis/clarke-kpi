@@ -20,26 +20,6 @@
 </div>
 {% endmacro %}
 
-{# Liste saisissable (138) : suggestions des valeurs actives via
-   <datalist>, saisie libre d'une valeur absente — même comportement
-   que « Personne - Nom ». #}
-{% macro champ_saisissable(_nom, _libelle, _options, _valeur, _defaut='') %}
-<div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
-  <label for="{{ _nom }}">{{ _libelle }}</label>
-  <input type="text" id="{{ _nom }}" name="{{ _nom }}" list="{{ _nom }}-liste"
-         value="{{ _valeur or _defaut }}" autocomplete="off"
-         {% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
-  <datalist id="{{ _nom }}-liste">
-    {% for _option in _options %}
-    <option value="{{ _option }}"></option>
-    {% endfor %}
-  </datalist>
-  {% if erreurs is defined and erreurs.get(_nom) %}
-  <p class="message-erreur">{{ erreurs[_nom] }}</p>
-  {% endif %}
-</div>
-{% endmacro %}
-
 {% block contenu %}
 
 <div class="carte">
@@ -95,14 +75,12 @@
 
     <fieldset>
       <legend>Prestation</legend>
-      {# Liste saisissable unique (125, 138) : chaque prestation porte
-         son libellé calculé — « Nom — Détails » si les deux sont
-         définis, « Nom » seul sinon ; un libellé absent des
-         suggestions peut être saisi directement. #}
-      {{ champ_saisissable('prestation', 'Prestation', referentiels.prestation, valeurs.prestation, defauts.prestation) }}
-      <p class="aide">Une prestation absente des suggestions peut se
-      saisir directement (« Nom — Détail » pour un couple) : elle est
-      créée à l'enregistrement.</p>
+      {# Déroulante unique (125) : chaque prestation porte son libellé
+         calculé — « Nom — Détails » si les deux sont définis, « Nom »
+         seul sinon. #}
+      {{ champ_select('prestation', 'Prestation', referentiels.prestation, valeurs.prestation, defauts.prestation) }}
+      <p class="aide">Une prestation absente de la liste se crée depuis
+      la page « Listes ».</p>
     </fieldset>
 
     <fieldset>
@@ -115,13 +93,11 @@
           <p class="message-erreur">{{ erreurs.date }}</p>
           {% endif %}
         </div>
-        {{ champ_saisissable('action_public', 'Action du contact',
-                       referentiels.action_contact, valeurs.action_public, defauts.action_public) }}
-        {{ champ_saisissable('canal', 'Canal du contact', referentiels.canal, valeurs.canal, defauts.canal) }}
-        {{ champ_saisissable('provenance', 'Provenance', referentiels.provenance, valeurs.provenance, defauts.provenance) }}
-        {{ champ_saisissable('action_photographe', 'Action de la photographe',
-                       referentiels.action_photographe, valeurs.action_photographe, defauts.action_photographe) }}
-        {{ champ_saisissable('canal2', 'Canal de réponse', referentiels.canal, valeurs.canal2, defauts.canal2) }}
+        {{ champ_select('action_public', 'Action du contact', referentiels.action_contact, valeurs.action_public, defauts.action_public) }}
+        {{ champ_select('canal', 'Canal du contact', referentiels.canal, valeurs.canal, defauts.canal) }}
+        {{ champ_select('provenance', 'Provenance', referentiels.provenance, valeurs.provenance, defauts.provenance) }}
+        {{ champ_select('action_photographe', 'Action de la photographe', referentiels.action_photographe, valeurs.action_photographe, defauts.action_photographe) }}
+        {{ champ_select('canal2', 'Canal de réponse', referentiels.canal, valeurs.canal2, defauts.canal2) }}
       </div>
       <label for="commentaire">Commentaire</label>
       <textarea id="commentaire" name="commentaire">{{ valeurs.commentaire }}</textarea>

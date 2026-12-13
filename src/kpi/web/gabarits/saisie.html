@@ -2,21 +2,18 @@
 {% block titre %}Suivi d'activité — saisie{% endblock %}
 {% set onglet_actif = "evenements" %}
 
-{# Liste saisissable (138) : suggestions des valeurs actives via
-   <datalist>, saisie libre d'une valeur absente — même comportement
-   que « Personne - Nom ». La valeur par défaut (133) voyage dans
-   data-defaut pour « Tout effacer ». #}
-{% macro champ_saisissable(_nom, _libelle, _options, _valeur, _defaut='') %}
+{% macro champ_select(_nom, _libelle, _options, _valeur, _defaut='') %}
 <div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
   <label for="{{ _nom }}">{{ _libelle }}</label>
-  <input type="text" id="{{ _nom }}" name="{{ _nom }}" list="{{ _nom }}-liste"
-         value="{{ _valeur or _defaut }}" autocomplete="off"
-         {% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
-  <datalist id="{{ _nom }}-liste">
+  <select id="{{ _nom }}" name="{{ _nom }}"{% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
+    {% if not _defaut %}<option value="">—</option>{% endif %}
     {% for _option in _options %}
-    <option value="{{ _option }}"></option>
+    <option value="{{ _option }}" {% if _option == _valeur %}selected{% endif %}>{{ _option }}</option>
     {% endfor %}
-  </datalist>
+    {% if _valeur and _valeur not in _options %}
+    <option value="{{ _valeur }}" selected>{{ _valeur }}</option>
+    {% endif %}
+  </select>
   {% if erreurs is defined and erreurs.get(_nom) %}
   <p class="message-erreur">{{ erreurs[_nom] }}</p>
   {% endif %}
@@ -79,19 +76,17 @@
     <fieldset>
       <legend>La demande</legend>
       <div class="grille">
-        {{ champ_saisissable('action_public', 'Action du contact',
-                       referentiels.action_contact, valeurs.action_public, defauts.action_public) }}
-        {{ champ_saisissable('canal', 'Canal du contact', referentiels.canal, valeurs.canal, defauts.canal) }}
-        {{ champ_saisissable('provenance', 'Provenance', referentiels.provenance, valeurs.provenance, defauts.provenance) }}
+        {{ champ_select('action_public', 'Action du contact', referentiels.action_contact, valeurs.action_public, defauts.action_public) }}
+        {{ champ_select('canal', 'Canal du contact', referentiels.canal, valeurs.canal, defauts.canal) }}
+        {{ champ_select('provenance', 'Provenance', referentiels.provenance, valeurs.provenance, defauts.provenance) }}
       </div>
     </fieldset>
 
     <fieldset>
       <legend>La réponse de la photographe</legend>
       <div class="grille">
-        {{ champ_saisissable('action_photographe', 'Action de la photographe',
-                       referentiels.action_photographe, valeurs.action_photographe, defauts.action_photographe) }}
-        {{ champ_saisissable('canal2', 'Canal de réponse', referentiels.canal, valeurs.canal2, defauts.canal2) }}
+        {{ champ_select('action_photographe', 'Action de la photographe', referentiels.action_photographe, valeurs.action_photographe, defauts.action_photographe) }}
+        {{ champ_select('canal2', 'Canal de réponse', referentiels.canal, valeurs.canal2, defauts.canal2) }}
       </div>
       <label for="commentaire">Commentaire</label>
       <textarea id="commentaire" name="commentaire">{{ valeurs.commentaire }}</textarea>

@@ -135,13 +135,16 @@ img {
 <p>Ce fichier retrace les évolutions du projet <strong>KPI</strong> de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.</p>
 <hr />
+<h2>🎉 <strong>1.1.1</strong> <em>(13 décembre 2026)</em></h2>
+<h3>🐛 Corrections de bugs</h3>
+<ul>
+<li><strong>Retrait de la saisie directe dans toutes les listes</strong> : Les listes Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe et Canal de réponse redeviennent des listes déroulantes fermées : une valeur absente est refusée à l'enregistrement, avec un message qui invite à choisir dans la liste ou à passer par l'écran « Listes » 🔒
+  <em>Comme avant la version 1.1.0, une valeur inconnue n'est plus créée au vol depuis un formulaire, une valeur retirée de la page « Listes » n'est plus réactivée par une saisie, et le couple « Nom — Détail » d'une prestation ne se crée plus que depuis l'écran « Listes ». Le champ « Personne - Nom » garde son comportement (reconnaissance d'une personne connue, création d'une nouvelle fiche), l'import du classeur Excel continue de créer les valeurs inconnues, et les évolutions conservées de la version 1.1.0 restent en place : valeurs obligatoires sélectionnées d'office (133) et listes d'actions du contact et de la photographe séparées (142)</em></li>
+</ul>
+<hr />
 <h2>🎉 <strong>1.1.0</strong> <em>(10 décembre 2026)</em></h2>
 <h3>✨ Nouveautés</h3>
 <ul>
-<li>
-<p><strong>Saisie directe de nouvelles valeurs dans toutes les listes</strong> : Les listes Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe et Canal de réponse fonctionnent désormais comme le champ « Personne - Nom » : une valeur absente se saisit directement, sans passer par l'écran « Listes » ✍️
-  <em>Les valeurs connues restent proposées en suggestions pendant la frappe ; une valeur saisie est reconnue même sans les majuscules ni les accents (« INSTAGRAM » réutilise « instagram » déjà enregistré, sans doublon), réactivée si elle avait été retirée de la page « Listes », ou créée et immédiatement disponible dans les suggestions et la page « Listes ». Pour une prestation, saisissez « Nom — Détail » : le couple est créé et posé sur le dossier. Les valeurs par défaut (« canal non défini », « Demande »…) restent préselectionnées, « Tout effacer » les restaure, et un champ vidé à l'enregistrement retombe dessus</em></p>
-</li>
 <li>
 <p><strong>Valeurs obligatoires par défaut dans les listes de saisie</strong> : Les listes des formulaires de dossier et d'événement présentent leur valeur obligatoire sélectionnée d'office, à la place du tiret « — » qui disparaît ✨
   <em>Prestation « prestation non définie », canaux « canal non défini », provenance « provenance non définie » : enregistrez sans y toucher, l'absence de renseignement est déjà la bonne valeur. L'action du contact présente « Demande » et l'action de la photographe « Réponse » par défaut, et le statut d'un nouveau dossier présente « prospect » d'office. « Tout effacer » réinitialise les listes à ces valeurs. Dans les tableaux KPI, les événements sans canal sont regroupés avec ceux portant « canal non défini » (plus d'étiquette « (vide) »). À la première ouverture de la base, les anciennes valeurs « non définie » / « non défini » sont renommées automatiquement et l'ancien tiret « - » des actions est fusionné vers la valeur obligatoire de sa colonne (« Demande » ou « Réponse », voir la séparation des listes d'actions ci-dessous) ; un renommage que vous avez fait vous-même reste en place. Enfin, corriger une prestation vers un couple déjà existant — par exemple en vidant la zone Détail — fusionne ses dossiers et événements au lieu d'être refusé</em></p>

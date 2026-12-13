@@ -100,8 +100,7 @@ Points importants :
   Elle est présélectionnée sur **« prestation non définie »** (la
   valeur obligatoire, voir plus bas) : c'est le choix à conserver
   quand la prestation n'est pas encore connue. Une prestation absente
-  peut **se saisir directement** (voir « Listes saisissables »
-  ci-dessous) ;
+  se crée depuis la page « Listes » ;
 - **Premier événement obligatoire** : la date est pré-remplie avec le jour
   même, l'action du contact avec « Demande » et l'action de la
   photographe avec « Réponse » ; les listes du parcours (canaux,
@@ -114,35 +113,6 @@ Points importants :
   intégralement conservée** : rien n'est perdu.
 
 À la création, vous arrivez directement sur **l'écran du dossier**.
-
-### ✍️ Listes saisissables
-
-Toutes les listes des formulaires — **Prestation** des dossiers,
-**Action du contact**, **Canal du contact**, **Provenance**, **Action
-de la photographe** et **Canal de réponse** — fonctionnent comme le
-champ « Personne - Nom » : elles proposent les valeurs connues pendant
-la frappe, **et une valeur absente se saisit directement**, sans
-passer par la page « Listes ».
-
-À l'enregistrement, la valeur saisie est :
-
-1. **reconnue** si elle existe déjà, même sans les majuscules ni les
-   accents — « INSTAGRAM » réutilise « instagram » déjà enregistré,
-   sans créer de doublon ;
-2. **réactivée** si elle avait été retirée de la liste depuis la page
-   « Listes » — la resaisir la fait revenir dans les suggestions ;
-3. **créée** sinon, et immédiatement disponible dans la page
-   « Listes » et dans les suggestions des autres formulaires.
-
-> 📝 **Exemples** — Un contact arrive par un canal inconnu ? Tapez
-> « Snapchat » dans « Canal du contact » et enregistrez : le canal est
-> créé. Une prestation inédite ? Tapez « Shooting — Plage » dans
-> « Prestation » : le couple (« Shooting », « Plage ») est créé et
-> posé sur le dossier.
-
-La page « Listes » reste utile pour **renommer** ou **retirer** des
-valeurs, et pour voir celles créées depuis les formulaires : elles y
-apparaissent immédiatement, actives.
 
 ## 📂 L'écran d'un dossier
 
@@ -247,7 +217,7 @@ avec les valeurs actuelles :
 | Bloc | Champs modifiables | Règles |
 |---|---|---|
 | Personne | téléphone, email, statut | le **nom est figé** (un dossier ne change pas de personne) ; un téléphone déjà porté par un autre contact est refusé ; une cliente ne peut pas redevenir « prospect » (définitif 🟢) |
-| Prestation | la prestation | une seule liste propose les prestations existantes, affichées « Nom — Détails » ou « Nom » seul ; la prestation du dossier est pré-sélectionnée ; une valeur absente se saisit directement (voir « Listes saisissables ») |
+| Prestation | la prestation | une seule liste propose les prestations existantes, affichées « Nom — Détails » ou « Nom » seul ; la prestation du dossier est pré-sélectionnée |
 
 À l'enregistrement, un bandeau « **Dossier modifié.** » s'affiche et
 la correction est immédiate : la carte de la liste, l'étiquette de
@@ -486,12 +456,8 @@ flowchart LR
 ## 🎛️ Paramétrer les listes
 
 La page « Listes » (lien « Listes » dans la barre de navigation en haut de page)
-permet de maintenir les valeurs des listes : statuts, prestations,
-actions, canaux, provenances. Depuis la demande 138, les valeurs
-manquantes peuvent aussi **se créer directement depuis les
-formulaires de saisie** (voir « Listes saisissables ») : la page
-« Listes » reste le lieu pour les **renommer** ou les **retirer**,
-et elle affiche immédiatement les valeurs créées depuis un formulaire.
+permet de maintenir les valeurs des listes déroulantes : statuts, prestations,
+actions, canaux, provenances.
 
 La section **« Prestations »** affiche **une ligne par prestation**, en
 colonnes décomposées : **Nom** (ex. Mariage, Séance), **Détails**
