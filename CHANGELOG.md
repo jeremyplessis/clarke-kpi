@@ -7,6 +7,15 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
+## 🎉 **1.1.1** *(13 décembre 2026)*
+
+### 🐛 Corrections de bugs
+
+- **Retrait de la saisie directe dans toutes les listes** : Les listes Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe et Canal de réponse redeviennent des listes déroulantes fermées : une valeur absente est refusée à l'enregistrement, avec un message qui invite à choisir dans la liste ou à passer par l'écran « Listes » 🔒
+  *Comme avant la version 1.1.0, une valeur inconnue n'est plus créée au vol depuis un formulaire, une valeur retirée de la page « Listes » n'est plus réactivée par une saisie, et le couple « Nom — Détail » d'une prestation ne se crée plus que depuis l'écran « Listes ». Le champ « Personne - Nom » garde son comportement (reconnaissance d'une personne connue, création d'une nouvelle fiche), l'import du classeur Excel continue de créer les valeurs inconnues, et les évolutions conservées de la version 1.1.0 restent en place : valeurs obligatoires sélectionnées d'office (133) et listes d'actions du contact et de la photographe séparées (142)*
+
+---
+
 ## 🎉 **1.1.0** *(10 décembre 2026)*
 
 ### ✨ Nouveautés
