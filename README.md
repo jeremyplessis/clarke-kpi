@@ -12,7 +12,7 @@ entrepreneurs individuels (en cours de développement : voir
 | 2 | Moteur de calcul des indicateurs existants | Terminé |
 | 3 | Écran de saisie du suivi | Terminé |
 | 4 | Écrans de consultation KPI + export PDF | 🟡 Tableau de bord fait, PDF à venir |
-| 5 | Connecteur Google Analytics 4 | À venir |
+| 5 | Connecteur Google Analytics 4 | Terminé |
 
 ## Mise en route
 

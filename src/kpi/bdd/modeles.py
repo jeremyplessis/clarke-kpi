@@ -95,21 +95,6 @@ def analyser_libelle_couple(_libelle: str) -> tuple[str, str | None]:
     return _libelle.strip(), None
 
 
-def normaliser_cle(_valeur: str) -> str:
-    """Normalise une valeur pour le rapprochement anti-doublon (138).
-
-    Minuscules, suppression des accents (NFKD), espaces retirés :
-    « Instagram » et « instagram » produisent la même clé. Utilisé pour
-    les personnes et pour les valeurs saisies librement dans les
-    listes des formulaires de saisie.
-    """
-    _sans_accents = "".join(
-        _c for _c in unicodedata.normalize("NFKD", _valeur)
-        if not unicodedata.combining(_c)
-    )
-    return _sans_accents.lower().replace(" ", "")
-
-
 class ValeurUtiliseeError(Exception):
     """Levée quand on tente de retirer une valeur encore utilisée.
 
@@ -280,44 +265,6 @@ class ReferentielRepository:
             (_nom, _detail or None),
         )
         return int(_curseur.lastrowid)
-
-    def obtenir_ou_creer_couple_saisie(
-        self, _nom: str, _detail: str | None
-    ) -> int:
-        """Retourne l'identifiant du couple saisi dans un formulaire (138).
-
-        La liste « Prestation » des formulaires de dossier est
-        saisissable : le couple (nom, détail) saisi est d'abord
-        rapproché des couples existants **sans tenir compte de la casse
-        ni des accents** — l'orthographe enregistrée est réutilisée,
-        aucun quasi-doublon n'est créé ; un couple rapproché mais
-        retiré (``actif = 0``) est réactivé, comme le ré-ajout manuel
-        depuis la page « Listes » ; un couple inconnu est créé via
-        :meth:`obtenir_ou_creer_couple`.
-
-        :param _nom: nom de la prestation saisi (déjà décomposé).
-        :param _detail: détail saisi, éventuellement vide.
-        """
-        _nom = _nom.strip()
-        _detail = normaliser_detail(_detail)
-        _cle_nom = normaliser_cle(_nom)
-        _cle_detail = normaliser_cle(_detail or "")
-        _curseur = self._base.connexion.execute(
-            "SELECT id, nom, detail FROM prestation"
-        )
-        for _ligne in _curseur.fetchall():
-            if (
-                normaliser_cle(_ligne["nom"]) == _cle_nom
-                and normaliser_cle(_ligne["detail"] or "") == _cle_detail
-            ):
-                _id = _ligne["id"]
-                self._base.connexion.execute(
-                    "UPDATE prestation SET actif = 1 "
-                    "WHERE id = ? AND actif = 0",
-                    (_id,),
-                )
-                return _id
-        return self.obtenir_ou_creer_couple(_nom, _detail)
 
     def ajouter_prestation(self, _nom: str, _detail: str | None) -> bool:
         """Ajoute une prestation en deux champs séparés (nom, détail).
@@ -505,8 +452,8 @@ class ReferentielRepository:
     def est_active(self, _table: str, _valeur: str) -> bool:
         """Retourne True si la valeur est une valeur active du référentiel.
 
-        Utile pour vérifier qu'une valeur proposée par défaut ou une
-        suggestion existe bien dans la liste active.
+        Utilisé par la saisie web pour la liste fermée des actions : une
+        valeur retirée (``actif = 0``) n'est plus acceptée à la saisie.
         """
         if _table not in TABLES_REFERENTIELLES:
             raise ValueError(f"Table de référence inconnue : {_table}")
@@ -535,45 +482,6 @@ class ReferentielRepository:
             (_valeur,),
         )
         return int(_curseur.lastrowid)
-
-    def obtenir_ou_creer_saisie(self, _table: str, _valeur: str) -> int:
-        """Retourne l'identifiant d'une valeur saisie dans un formulaire (138).
-
-        Les listes des formulaires de saisie sont saisissables : la
-        valeur saisie est d'abord rapprochée des valeurs existantes
-        (actives ou retirées) **sans tenir compte de la casse ni des
-        accents** — l'orthographe enregistrée est réutilisée, aucun
-        quasi-doublon n'est créé ; une valeur rapprochée mais retirée
-        (``actif = 0``) est réactivée, comme le ré-ajout manuel depuis
-        la page « Listes » ; une valeur inconnue est créée, active.
-
-        :param _table: nom de la table de référence (pas
-            ``prestation``, qui passe par
-            :meth:`obtenir_ou_creer_couple_saisie`).
-        :raises ValueError: si la table n'est pas un référentiel connu.
-        """
-        if _table not in TABLES_REFERENTIELLES:
-            raise ValueError(f"Table de référence inconnue : {_table}")
-        if _table == "prestation":
-            raise ValueError(
-                "Les prestations se saisissent par couple : "
-                "utiliser obtenir_ou_creer_couple_saisie."
-            )
-        _valeur = str(_valeur).strip()
-        _cle = normaliser_cle(_valeur)
-        _curseur = self._base.connexion.execute(
-            f"SELECT id, nom FROM {_table}"  # noqa: S608 - table listée blanche
-        )
-        for _ligne in _curseur.fetchall():
-            if normaliser_cle(_ligne["nom"]) == _cle:
-                _id = _ligne["id"]
-                self._base.connexion.execute(
-                    f"UPDATE {_table} SET actif = 1 "  # noqa: S608 - table listée blanche
-                    "WHERE id = ? AND actif = 0",
-                    (_id,),
-                )
-                return _id
-        return self.obtenir_ou_creer(_table, _valeur)
 
     def ajouter(self, _table: str, _valeur: str) -> bool:
         """Ajoute une valeur à un référentiel.
@@ -1031,10 +939,13 @@ class PersonneRepository:
         """Normalise un nom pour la comparaison anti-doublon.
 
         Minuscules, suppression des accents (NFKD), espaces retirés :
-        « Justine Têtu » et « justine tetu » produisent la même clé
-        (fonction partagée :func:`normaliser_cle`, 138).
+        « Justine Têtu » et « justine tetu » produisent la même clé.
         """
-        return normaliser_cle(_nom)
+        _sans_accents = "".join(
+            _c for _c in unicodedata.normalize("NFKD", _nom)
+            if not unicodedata.combining(_c)
+        )
+        return _sans_accents.lower().replace(" ", "")
 
     def trouver_par_nom_normalise(self, _nom: str) -> int | None:
         """Retourne l'identifiant d'une personne active dont le nom normalisé correspond.
@@ -1925,23 +1836,16 @@ class SuiviRepository:
         """
         if _prestation is None or str(_prestation).strip() == "":
             return None
-        return self._referentiels.obtenir_ou_creer_couple_saisie(
+        return self._referentiels.obtenir_ou_creer_couple(
             str(_prestation).strip(),
             str(_detail).strip() if _detail and str(_detail).strip() else None,
         )
 
     def _id_referentiel(self, _table: str, _valeur: str | None) -> int | None:
-        """Retourne l'identifiant d'une valeur de référence, None si vide.
-
-        La valeur vient d'une liste saisissable du formulaire (138) :
-        elle est rapprochée sans casse ni accents, réactivée si
-        retirée, créée sinon.
-        """
+        """Retourne l'identifiant d'une valeur de référence, None si vide."""
         if _valeur is None or str(_valeur).strip() == "":
             return None
-        return self._referentiels.obtenir_ou_creer_saisie(
-            _table, str(_valeur).strip()
-        )
+        return self._referentiels.obtenir_ou_creer(_table, str(_valeur).strip())
 
     #: Requête de lecture commune (création, liste, modification, suppression).
     REQUETE_LECTURE = f"""
@@ -2195,3 +2099,26 @@ class GoogleAnalyticsRepository:
             "SELECT annee, mois, visiteurs FROM ga_visiteurs ORDER BY annee, mois"
         )
         return [(_l["annee"], _l["mois"], _l["visiteurs"]) for _l in _curseur.fetchall()]
+
+    def dernier_releve(self) -> tuple[str, str] | None:
+        """Retourne le relevé le plus récent, (date de mise à jour, origine).
+
+        Les trois tables (visiteurs, canaux, requêtes) sont consultées :
+        la date retenue est la plus récente inscription, quelle qu'elle
+        soit. Retourne ``None`` si aucun relevé n'existe.
+        """
+        _curseur = self._base.connexion.execute(
+            """
+            SELECT date_maj, origine FROM (
+                SELECT date_maj, origine FROM ga_visiteurs
+                UNION ALL SELECT date_maj, origine FROM ga_canaux
+                UNION ALL SELECT date_maj, origine FROM ga_requetes
+            )
+            ORDER BY date_maj DESC
+            LIMIT 1
+            """
+        )
+        _ligne = _curseur.fetchone()
+        if _ligne is None:
+            return None
+        return (_ligne["date_maj"], _ligne["origine"])

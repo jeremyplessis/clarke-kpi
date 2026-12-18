@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🔌 Guide : l&#x27;onglet GA4 (données Google Analytics)</title>
+<style>
+@font-face {
+    font-family: "Fraunces";
+    font-style: normal;
+    font-weight: 600;
+    src: url("../polices/fraunces-600.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Red Hat Display";
+    font-style: normal;
+    font-weight: 400;
+    src: url("../polices/red-hat-display-400.woff2")
+        format("woff2");
+}
+@font-face {
+    font-family: "Red Hat Display";
+    font-style: normal;
+    font-weight: 700;
+    src: url("../polices/red-hat-display-700.woff2")
+        format("woff2");
+}
+
+:root {
+    --jaune: #ECD981;
+    --bleu: #C1D3CE;
+    --vert-clair: #D1CF95;
+    --vert: #879675;
+    --beige: #F4F2ED;
+    --sapin: #353F38;
+    --sapin-doux: #757B74;
+    --vert-fonce: #475836;
+    --bord-clair: #D0D3C5;
+    --encre: var(--sapin);
+    --encre-doux: var(--sapin-doux);
+    --fond: var(--beige);
+    --carte: #FBFBF9;
+    --bord: var(--bord-clair);
+    --accent: var(--vert-fonce);
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: "Red Hat Display", "Segoe UI", system-ui,
+        -apple-system, sans-serif;
+    color: var(--encre);
+    background-color: var(--fond);
+    background-image:
+        linear-gradient(rgba(135, 150, 117, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(135, 150, 117, .07) 1px, transparent 1px);
+    background-size: 24px 24px;
+    line-height: 1.5;
+}
+main.contenu {
+    max-width: 50em;
+    margin: 1.5rem auto 3rem;
+    padding: 1.5rem 2rem;
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(53, 63, 56, .08);
+}
+h1, h2 {
+    font-family: "Fraunces", Georgia, "Times New Roman", serif;
+    font-weight: 600;
+}
+h1 {
+    border-bottom: 2px solid var(--bord);
+    padding-bottom: 0.3em;
+    letter-spacing: .01em;
+}
+h2 {
+    border-bottom: 1px solid var(--bord);
+    padding-bottom: 0.2em;
+    margin-top: 1.8em;
+}
+a {
+    color: var(--accent);
+}
+table {
+    border-collapse: collapse;
+    margin: 1em 0;
+}
+th, td {
+    border: 1px solid var(--bord);
+    padding: 0.4em 0.7em;
+}
+th {
+    background: #E3E8E3;
+}
+code {
+    background: #EAE6DC;
+    border-radius: 4px;
+    padding: 0.1em 0.3em;
+    font-size: 0.9em;
+}
+pre {
+    background: #EAE6DC;
+    border: 1px solid var(--bord);
+    border-radius: 8px;
+    padding: 0.8em 1em;
+    overflow-x: auto;
+}
+pre code {
+    background: none;
+    padding: 0;
+}
+pre.mermaid {
+    background: none;
+    border: none;
+    padding: 0;
+    overflow: visible;
+    text-align: center;
+}
+blockquote {
+    border-left: 4px solid var(--vert);
+    margin: 1em 0;
+    padding: 0.2em 1em;
+    color: var(--encre-doux);
+}
+img {
+    max-width: 100%;
+}
+</style>
+</head>
+<body>
+<main class="contenu">
+<h1>🔌 Guide : l'onglet GA4 (données Google Analytics)</h1>
+<p>Ce document décrit l'onglet <strong>GA4</strong> de l'application, qui récupère les
+données de fréquentation du site — visiteurs, canaux d'arrivée, requêtes
+de recherche — directement depuis <strong>Google Analytics 4</strong>, sans saisie
+manuelle.</p>
+<p><strong>Parcours pour récupérer ses données</strong> :</p>
+<pre class="mermaid">flowchart LR
+    A[&quot;🏠 Ouvrir l'application&quot;] --&gt; B[&quot;🔌 Cliquer sur « GA4 »&lt;br/&gt;dans la barre de navigation&quot;]
+    B --&gt; C[&quot;🔢 Saisir le Property ID&lt;br/&gt;et choisir la période&quot;]
+    C --&gt; D[&quot;🖱️ « Récupérer les données GA4 »&quot;]
+    D --&gt; E[&quot;✅ Message de confirmation&lt;br/&gt;« N mois récupérés »&quot;]
+</pre>
+<h2>🔑 La préparation (une seule fois)</h2>
+<p>La première utilisation demande un petit réglage côté Google, décrit
+pas à pas dans la documentation technique
+(<a href="../technique/connecteur-ga4.html">connecteur-ga4.md</a>, section « Créer
+le compte de service ») :</p>
+<ol>
+<li>télécharger une <strong>clé</strong> (fichier JSON) depuis Google Cloud Console
+   et la nommer <code>ga4-credentials.json</code> à la racine du projet — ce
+   fichier reste sur votre ordinateur, il n'est jamais partagé ;</li>
+<li>donner à Google Analytics un accès en <strong>Lecteur</strong> au compte de
+   service associé ;</li>
+<li>noter le <strong>Property ID</strong> (numéro de la propriété, visible dans
+   GA4 → Admin → Propriété).</li>
+</ol>
+<p>Sans cette préparation, l'onglet GA4 affiche un message explicite —
+rien ne casse, aucune donnée n'est touchée.</p>
+<h2>🖥️ Récupérer une période</h2>
+<ol>
+<li>Ouvrir l'onglet <strong>GA4</strong> ;</li>
+<li>saisir le <strong>Property ID</strong> (le champ se pré-remplit si la variable
+   <code>KPI_GA4_PROPERTY_ID</code> est configurée) ;</li>
+<li>choisir le <strong>mois et l'année de début</strong> puis <strong>de fin</strong> de la
+   période à récupérer ;</li>
+<li>cliquer sur <strong>« Récupérer les données GA4 »</strong>.</li>
+</ol>
+<p>La page confirme alors le nombre de mois récupérés et affiche la date
+du <strong>dernier relevé</strong> enregistré.</p>
+<h2>🔁 Relancer sans risque</h2>
+<p>Une récupération peut être relancée sur une période déjà traitée —
+y compris pour corriger un relevé après coup : les nouvelles valeurs
+<strong>remplacent</strong> les anciennes, rien n'est jamais dupliqué. Les relevés
+venant du connecteur sont marqués d'origine <code>api</code>, ceux de l'import du
+classeur restent <code>manuel</code>.</p>
+<h2>⚠️ Messages d'erreur possibles</h2>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Que faire ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>« Clé du compte de service introuvable »</td>
+<td>le fichier <code>ga4-credentials.json</code> n'est pas à la racine du projet : le replacer</td>
+</tr>
+<tr>
+<td>« Clé du compte de service invalide »</td>
+<td>re-télécharger la clé JSON depuis Google Cloud Console</td>
+</tr>
+<tr>
+<td>« "G-…" est l'ID de mesure… »</td>
+<td>tu as saisi l'ID de mesure du flux (<code>G-…</code>) : il faut le <strong>nombre</strong> du Property ID (GA4 → Admin → Propriété → Détails de la propriété)</td>
+</tr>
+<tr>
+<td>« Propriété GA4 … inaccessible »</td>
+<td>vérifier le Property ID, l'accès Lecteur du compte de service et la connexion internet</td>
+</tr>
+</tbody>
+</table>
+<p>Dans tous les cas, <strong>aucune donnée n'est modifiée</strong> tant que la
+récupération n'a pas réussi.</p>
+</main>
+<script src="../mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

@@ -7,12 +7,27 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
-## 🎉 **1.1.0** *(10 décembre 2026)*
+## 🎉 **À venir**
 
 ### ✨ Nouveautés
 
-- **Saisie directe de nouvelles valeurs dans toutes les listes** : Les listes Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe et Canal de réponse fonctionnent désormais comme le champ « Personne - Nom » : une valeur absente se saisit directement, sans passer par l'écran « Listes » ✍️
-  *Les valeurs connues restent proposées en suggestions pendant la frappe ; une valeur saisie est reconnue même sans les majuscules ni les accents (« INSTAGRAM » réutilise « instagram » déjà enregistré, sans doublon), réactivée si elle avait été retirée de la page « Listes », ou créée et immédiatement disponible dans les suggestions et la page « Listes ». Pour une prestation, saisissez « Nom — Détail » : le couple est créé et posé sur le dossier. Les valeurs par défaut (« canal non défini », « Demande »…) restent préselectionnées, « Tout effacer » les restaure, et un champ vidé à l'enregistrement retombe dessus*
+- **Connecteur Google Analytics 4** : Un onglet « GA4 » dans l'application récupère les visiteurs, les canaux d'arrivée et les requêtes de recherche de votre site directement depuis Google Analytics, sur la période de votre choix 📊
+  *Après une préparation faite une seule fois — création d'un compte de service Google et de sa clé `ga4-credentials.json` à la racine du projet, guide pas à pas dans la documentation technique —, saisissez le Property ID de la propriété GA4 puis le premier et le dernier mois à relever : chaque mois déjà présent dans la base est remplacé, jamais dupliqué, et les relevés importés du classeur Excel restent distincts (origine « api » contre « manuel »). Les erreurs sont expliquées en clair : clé manquante ou invalide, ID de mesure « G-… » du flux confondu avec le Property ID (le nombre), propriété inaccessible. Un site sans moteur de recherche interne suivi ne remonte aucune requête — les termes vides renvoyés par l'API dans ce cas sont ignorés — et les tables `ga_visiteurs`, `ga_canaux` et `ga_requetes` de la base se remplissent automatiquement, prêtes pour les indicateurs reportés à venir (étape 7 de la feuille de route)*
+
+---
+
+## 🎉 **1.1.1** *(13 décembre 2026)*
+
+### 🐛 Corrections de bugs
+
+- **Retrait de la saisie directe dans toutes les listes** : Les listes Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe et Canal de réponse redeviennent des listes déroulantes fermées : une valeur absente est refusée à l'enregistrement, avec un message qui invite à choisir dans la liste ou à passer par l'écran « Listes » 🔒
+  *Comme avant la version 1.1.0, une valeur inconnue n'est plus créée au vol depuis un formulaire, une valeur retirée de la page « Listes » n'est plus réactivée par une saisie, et le couple « Nom — Détail » d'une prestation ne se crée plus que depuis l'écran « Listes ». Le champ « Personne - Nom » garde son comportement (reconnaissance d'une personne connue, création d'une nouvelle fiche), l'import du classeur Excel continue de créer les valeurs inconnues, et les évolutions conservées de la version 1.1.0 restent en place : valeurs obligatoires sélectionnées d'office (133) et listes d'actions du contact et de la photographe séparées (142)*
+
+---
+
+## 🎉 **1.1.0** *(10 décembre 2026)*
+
+### ✨ Nouveautés
 
 - **Valeurs obligatoires par défaut dans les listes de saisie** : Les listes des formulaires de dossier et d'événement présentent leur valeur obligatoire sélectionnée d'office, à la place du tiret « — » qui disparaît ✨
   *Prestation « prestation non définie », canaux « canal non défini », provenance « provenance non définie » : enregistrez sans y toucher, l'absence de renseignement est déjà la bonne valeur. L'action du contact présente « Demande » et l'action de la photographe « Réponse » par défaut, et le statut d'un nouveau dossier présente « prospect » d'office. « Tout effacer » réinitialise les listes à ces valeurs. Dans les tableaux KPI, les événements sans canal sont regroupés avec ceux portant « canal non défini » (plus d'étiquette « (vide) »). À la première ouverture de la base, les anciennes valeurs « non définie » / « non défini » sont renommées automatiquement et l'ancien tiret « - » des actions est fusionné vers la valeur obligatoire de sa colonne (« Demande » ou « Réponse », voir la séparation des listes d'actions ci-dessous) ; un renommage que vous avez fait vous-même reste en place. Enfin, corriger une prestation vers un couple déjà existant — par exemple en vidant la zone Détail — fusionne ses dossiers et événements au lieu d'être refusé*
@@ -431,7 +446,7 @@ En mode développement, vous verrez des versions comme :
 | 3 | Écran de saisie | ✅ Terminé | 0.0.1 |
 | 4 | Lanceur macOS + gestion des versions | ✅ Terminé | 0.0.2 |
 | 5 | Écrans de consultation + Export PDF | 🚧 Consultation livrée en 0.0.3, PDF à venir | 0.0.3 |
-| 6 | Connecteur Google Analytics 4 | ⏳ À venir | À définir |
+| 6 | Connecteur Google Analytics 4 | 🚧 Connecteur livré, publication à venir | À définir |
 | 7 | Indicateurs reportés (visiteurs GA, conversions) | ⏳ À venir | À définir |
 
 ---

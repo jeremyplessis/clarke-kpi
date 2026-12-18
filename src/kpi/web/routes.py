@@ -10,6 +10,8 @@ et chaque écriture est validée (ou annulée) dans la foulée, avant la
 redirection.
 """
 
+import os
+
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -21,11 +23,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from kpi import __version__
+from kpi import ga4
 from kpi.bdd.connexion import BaseDonnees
 from kpi.bdd.modeles import (
     DETAIL_NON_DEFINI,
     SEPARATEUR_COUPLE,
     DossierRepository,
+    GoogleAnalyticsRepository,
     ParametreRepository,
     PersonneRepository,
     ReferentielRepository,
@@ -35,6 +39,7 @@ from kpi.bdd.modeles import (
     libelle_couple,
     normaliser_detail,
 )
+from kpi.ga4 import ErreurGA4
 from kpi.kpi.indicateurs import (
     REGISTRE_INDICATEURS,
     TauxGhosting,
@@ -346,6 +351,9 @@ class ApplicationWeb:
         # Routes pour la consultation des KPI
         _app.get("/kpi")(self.page_kpi)
         _app.get("/kpi/{_indicateur}")(self.page_kpi_indicateur)
+        # Page du connecteur Google Analytics 4 (GA4)
+        _app.get("/ga4")(self.page_ga4)
+        _app.post("/ga4/recuperer")(self.recuperer_donnees_ga4)
 
     def _ouvrir_base(self) -> BaseDonnees:
         """Ouvre une connexion vers la base (le schéma est créé au besoin)."""
@@ -647,7 +655,7 @@ class ApplicationWeb:
         """Crée un dossier : personne, prestation et premier événement.
 
         Les validations du formulaire d'événement s'appliquent
-        (listes saisissables, origine vérifiée) ; la prestation et le
+        (listes fermées, origine vérifiée) ; la prestation et le
         premier événement sont obligatoires. L'utilisateurice est
         redirigée vers l'écran du dossier créé.
         """
@@ -664,6 +672,7 @@ class ApplicationWeb:
             # obligatoire par défaut (133).
             self._normaliser_defauts(_base, _valeurs)
             _erreurs = self._verifier_saisie_dossier(_valeurs)
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
             _erreurs.update(
                 self._verifier_coordonnees(
                     _base, _valeurs, _personne_existante=True
@@ -717,16 +726,13 @@ class ApplicationWeb:
             _statut = _optionnel(_valeurs["statut_contact"])
             if _pid is not None and _statut:
                 _personnes.definir_statut(_pid, _statut)
-            # Prestation du dossier : la liste saisissable porte le
-            # libellé calculé du couple, décomposé ici (125) puis
-            # résolu sans casse ni accents (138).
+            # Prestation du dossier : la déroulante porte le libellé
+            # calculé du couple, décomposé ici (125).
             _nom_prestation, _detail_prestation = analyser_libelle_couple(
                 _valeurs["prestation"].strip()
             )
-            _prestation_id = (
-                _referentiels.obtenir_ou_creer_couple_saisie(
-                    _nom_prestation, _detail_prestation
-                )
+            _prestation_id = _referentiels.obtenir_ou_creer_couple(
+                _nom_prestation, _detail_prestation
             )
             _evenement = EvenementSuivi(
                 date=date.fromisoformat(_valeurs["date"]),
@@ -1087,11 +1093,8 @@ class ApplicationWeb:
                     )
                     DossierRepository(_base).definir_prestation(
                         _identifiant,
-                        ReferentielRepository(_base)
-                        .obtenir_ou_creer_couple_saisie(
-                            *analyser_libelle_couple(
-                                _valeurs["prestation"].strip()
-                            )
+                        ReferentielRepository(_base).obtenir_ou_creer(
+                            "prestation", _valeurs["prestation"].strip()
                         ),
                     )
                     _base.valider()
@@ -1393,7 +1396,7 @@ class ApplicationWeb:
         valide, rien n'est enregistré et l'utilisateurice revient à la
         liste des dossiers. La personne et la prestation de
         l'événement viennent du dossier, jamais du formulaire. En cas
-        d'erreur (date invalide), le formulaire est
+        d'erreur (date invalide, action inconnue), le formulaire est
         réaffiché avec toutes les valeurs saisies et un message à côté
         du champ concerné : rien n'est perdu.
         """
@@ -1420,6 +1423,7 @@ class ApplicationWeb:
             # Un parcours vide (POST forgé, 133) retombe sur la
             # valeur obligatoire par défaut.
             self._normaliser_defauts(_base, _valeurs)
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
         finally:
             _base.fermer()
         if _erreurs:
@@ -1514,6 +1518,11 @@ class ApplicationWeb:
         finally:
             _base.fermer()
         _erreurs = self._verifier_saisie(_valeurs)
+        _base = self._ouvrir_base()
+        try:
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
+        finally:
+            _base.fermer()
         if _erreurs:
             return self._reafficher_formulaire(
                 _requete, _valeurs, _erreurs, _identifiant=_identifiant
@@ -2429,6 +2438,131 @@ class ApplicationWeb:
         )
 
     # ------------------------------------------------------------------
+    # Connecteur Google Analytics 4 (GA4)
+    # ------------------------------------------------------------------
+
+    def page_ga4(self, _requete: Request):
+        """Affiche la page du connecteur GA4 (formulaire et relevés).
+
+        La page propose la période à récupérer et affiche le dernier
+        relevé enregistré en base (date et origine), import du classeur
+        ou API.
+        """
+        _base = self._ouvrir_base()
+        try:
+            _releve = GoogleAnalyticsRepository(_base).dernier_releve()
+        finally:
+            _base.fermer()
+        _contexte = {
+            "requete": _requete,
+            "property_id": os.environ.get("KPI_GA4_PROPERTY_ID", ""),
+            "chemin_cle": os.environ.get(
+                "KPI_GA4_CREDENTIALS", ga4.CHEMIN_CLE_DEFAUT
+            ),
+            "dernier_releve": _releve,
+            "annee_courante": date.today().year,
+            "message_info": _requete.query_params.get("message_info", ""),
+            "message_erreur": _requete.query_params.get("erreur", ""),
+        }
+        return self.modeles.TemplateResponse(
+            _requete, "ga4.html", _contexte
+        )
+
+    async def recuperer_donnees_ga4(
+        self, _requete: Request
+    ) -> RedirectResponse:
+        """Récupère les données GA4 de la période puis les enregistre.
+
+        Chaque mois de la période est enregistré avec
+        ``origine="api"`` dans les tables GA : le remplacement des
+        valeurs existantes (et non leur duplication) est garanti par
+        les méthodes idempotentes du dépôt. Toute erreur (clé absente,
+        propriété inaccessible, période invalide) redirige vers la page
+        avec un message clair, sans rien écrire en base.
+        """
+        self._verifier_origine(_requete)
+        _formulaire = await _requete.form()
+        _property_id = str(_formulaire.get("property_id") or "").strip()
+        _annee_debut = str(_formulaire.get("annee_debut") or "").strip()
+        _mois_debut = str(_formulaire.get("mois_debut") or "").strip()
+        _annee_fin = str(_formulaire.get("annee_fin") or "").strip()
+        _mois_fin = str(_formulaire.get("mois_fin") or "").strip()
+        _chemin_cle = os.environ.get(
+            "KPI_GA4_CREDENTIALS", ga4.CHEMIN_CLE_DEFAUT
+        )
+        try:
+            if not _property_id.isdigit():
+                if _property_id.upper().startswith("G-"):
+                    raise ErreurGA4(
+                        "« G-… » est l'ID de mesure du flux de données, "
+                        "pas le Property ID : saisissez le nombre "
+                        "affiché dans GA4 (Admin → Propriété → Détails "
+                        "de la propriété)."
+                    )
+                raise ErreurGA4(
+                    "Identifiant de propriété GA4 manquant ou non "
+                    "numérique : saisissez le « Property ID », le "
+                    "nombre affiché dans GA4 (Admin → Propriété → "
+                    "Détails de la propriété)."
+                )
+            try:
+                _annees_mois = [
+                    int(_valeur)
+                    for _valeur in (
+                        _annee_debut, _mois_debut, _annee_fin, _mois_fin
+                    )
+                ]
+            except ValueError:
+                raise ErreurGA4(
+                    "Période invalide : l'année et le mois de chaque "
+                    "borne doivent être des nombres."
+                ) from None
+            _rapport = ga4.recuperer_periode(
+                _property_id, _chemin_cle, *_annees_mois
+            )
+            _base = self._ouvrir_base()
+            try:
+                _depot = GoogleAnalyticsRepository(_base)
+                for _mois in _rapport["mois"]:
+                    _depot.enregistrer_visiteurs(
+                        _mois["annee"],
+                        _mois["mois"],
+                        _mois["visiteurs"],
+                        _origine="api",
+                    )
+                    for _canal, _visiteurs in _mois["canaux"].items():
+                        _depot.enregistrer_canal(
+                            _mois["annee"],
+                            _mois["mois"],
+                            _canal,
+                            _visiteurs,
+                            _origine="api",
+                        )
+                    for _terme, _occurrences in _mois["requetes"].items():
+                        _depot.enregistrer_requete(
+                            _mois["annee"],
+                            _mois["mois"],
+                            _terme,
+                            _occurrences,
+                            _origine="api",
+                        )
+                _base.valider()
+            except Exception:
+                _base.annuler()
+                raise
+            finally:
+                _base.fermer()
+        except ErreurGA4 as _erreur:
+            return RedirectResponse(
+                f"/ga4?erreur={quote(str(_erreur))}", status_code=303
+            )
+        return RedirectResponse(
+            "/ga4?message_info="
+            + quote(f"{_rapport['nb_mois']} mois récupérés depuis GA4."),
+            status_code=303,
+        )
+
+    # ------------------------------------------------------------------
     # Aides communes
     # ------------------------------------------------------------------
 
@@ -2437,8 +2571,7 @@ class ApplicationWeb:
 
         Le formulaire travaille dans le contexte d'un dossier et ne
         saisit ni personne ni prestation (111) : seules les listes
-        saisissables du parcours (actions, canaux, provenances)
-        embarquent (138).
+        fermées du parcours (actions, canaux, provenances) embarquent.
         """
         _base = self._ouvrir_base()
         try:
@@ -2490,6 +2623,33 @@ class ApplicationWeb:
             date.fromisoformat(_valeurs["date"])
         except ValueError:
             _erreurs["date"] = "La date saisie n'est pas valide (jj/mm/aaaa)."
+        return _erreurs
+
+    def _verifier_actions_actives(
+        self, _base: BaseDonnees, _valeurs: dict
+    ) -> dict[str, str]:
+        """Vérifie que les actions saisies sont des valeurs actives du référentiel.
+
+        Liste fermée côté saisie web : une action inconnue ou retirée
+        (``actif = 0``) est refusée, le formulaire est réaffiché avec un
+        message. L'import Excel conserve la création automatique.
+
+        :returns: dictionnaire champ -> message d'erreur (vide si OK).
+        """
+        _erreurs: dict[str, str] = {}
+        _referentiels = ReferentielRepository(_base)
+        # Depuis 142, les actions vivent dans deux référentiels
+        # distincts : chaque colonne est validée contre le sien.
+        for _champ, _table in (
+            ("action_public", "action_contact"),
+            ("action_photographe", "action_photographe"),
+        ):
+            _valeur = _valeurs[_champ].strip()
+            if _valeur and not _referentiels.est_active(_table, _valeur):
+                _erreurs[_champ] = (
+                    f"« {_valeur} » ne figure pas dans la liste des actions. "
+                    "Choisissez une valeur dans la liste déroulante."
+                )
         return _erreurs
 
     def _verifier_coordonnees(
