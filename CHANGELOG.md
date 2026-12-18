@@ -7,7 +7,7 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
-## 🎉 **À venir**
+## 🎉 **1.2.0** *(18 décembre 2026)*
 
 ### ✨ Nouveautés
 
@@ -446,7 +446,7 @@ En mode développement, vous verrez des versions comme :
 | 3 | Écran de saisie | ✅ Terminé | 0.0.1 |
 | 4 | Lanceur macOS + gestion des versions | ✅ Terminé | 0.0.2 |
 | 5 | Écrans de consultation + Export PDF | 🚧 Consultation livrée en 0.0.3, PDF à venir | 0.0.3 |
-| 6 | Connecteur Google Analytics 4 | 🚧 Connecteur livré, publication à venir | À définir |
+| 6 | Connecteur Google Analytics 4 | ✅ Terminé | 1.2.0 |
 | 7 | Indicateurs reportés (visiteurs GA, conversions) | ⏳ À venir | À définir |
 
 ---
