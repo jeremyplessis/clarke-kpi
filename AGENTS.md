@@ -356,3 +356,7 @@ Le choix de la forme te revient mais toutes les fonctionnalités doivent être i
 Maintiens à jour au fil des changements la documentation utilisateur du projet dans le dossier documentation/utilisateur/ du projet.
 Le choix de la forme te revient mais toutes les fonctionnalités doivent être documentées avec des exemples compréhensibles par un·e utilisateur·ice du projet.
 Utilise des schémas mermaid si nécessaire et pertinent. Les émoticônes peuvent aider à rendre la documentation plus attirante.
+
+### CHANGELOG.md
+
+Chaque modification du fichier CHANGELOG.md doit être reportée dans son double changelog.html

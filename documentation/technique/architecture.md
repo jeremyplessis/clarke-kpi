@@ -996,7 +996,7 @@ du classeur servira de relais.
 | 2 | Moteur de calcul des KPI existants | fidélité aux règles documentées (prospects, demandes, ghosting, RDV, conversions) | ✅ terminé |
 | 3 | Écran de saisie du suivi | validation des champs, création de personne, correction, suppression, protection des requêtes croisées | ✅ terminé |
 | 4 | Écrans de consultation KPI + export PDF | `test_kpi_web.py` (tableau de bord, filtres, détail) | 🟡 tableau de bord fait, export PDF à venir |
-| 5 | Connecteur GA4 | mois de test, idempotence des rechargements | ⏳ à venir |
+| 5 | Connecteur GA4 | mois de test, idempotence des rechargements | ✅ terminé (`test_ga4.py`) |
 | 6 | Indicateurs GA (visiteurs, conversions GA) et documentation complète | selon les règles définies alors | ⏳ à venir |
 
 ## ✅ Points à valider avant de démarrer

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titre %}Suivi d'activité — connecteur GA4{% endblock %}
+{% set onglet_actif = "ga4" %}
+
+{% block contenu %}
+
+{% if message_info is defined and message_info %}
+  <div class="bandeau bandeau-info">{{ message_info }}</div>
+{% endif %}
+
+{% if message_erreur is defined and message_erreur %}
+  <div class="bandeau bandeau-erreur">{{ message_erreur }}</div>
+{% endif %}
+
+<div class="carte">
+  <div class="entete-formulaire">
+    <h2 class="section">Récupérer les données Google Analytics 4</h2>
+  </div>
+
+  <p class="aide">
+    Les visiteurs, canaux et requêtes de recherche de chaque mois de la
+    période sont récupérés depuis l'API GA4 puis enregistrés dans la
+    base : un mois déjà relevé est remplacé, jamais dupliqué. Le compte
+    de service est lu dans le fichier
+    « <code>{{ chemin_cle }}</code> » (voir la documentation
+    « Connecteur GA4 » pour sa création). Le « Property ID » est le
+    nombre affiché dans GA4 (Admin → Propriété → Détails de la
+    propriété) — pas l'ID de mesure « G-… » du flux de données.
+  </p>
+
+  <form method="post" action="/ga4/recuperer">
+    <fieldset>
+      <legend>Propriété et période à récupérer</legend>
+      <div class="grille">
+        <div>
+          <label for="property_id">Property ID</label>
+          <input type="text" id="property_id" name="property_id"
+                 value="{{ property_id }}" inputmode="numeric"
+                 placeholder="123456789">
+        </div>
+        <div></div>
+        <div>
+          <label for="annee_debut">Année de début</label>
+          <input type="number" id="annee_debut" name="annee_debut"
+                 value="{{ annee_courante }}" required min="2000" max="2100">
+        </div>
+        <div>
+          <label for="mois_debut">Mois de début</label>
+          <select id="mois_debut" name="mois_debut" required>
+            {% for _mois in range(1, 13) %}
+            <option value="{{ _mois }}" {% if _mois == 1 %}selected{% endif %}>
+              {{ _mois }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="annee_fin">Année de fin</label>
+          <input type="number" id="annee_fin" name="annee_fin"
+                 value="{{ annee_courante }}" required min="2000" max="2100">
+        </div>
+        <div>
+          <label for="mois_fin">Mois de fin</label>
+          <select id="mois_fin" name="mois_fin" required>
+            {% for _mois in range(1, 13) %}
+            <option value="{{ _mois }}" {% if _mois == 12 %}selected{% endif %}>
+              {{ _mois }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit">Récupérer les données GA4</button>
+    </div>
+  </form>
+</div>
+
+<div class="carte">
+  <h2 class="section">Dernier relevé enregistré</h2>
+  {% if dernier_releve %}
+  <p>
+    Le relevé le plus récent date du
+    <strong>{{ dernier_releve[0] }}</strong>
+    (origine&nbsp;: <strong>{{ dernier_releve[1] }}</strong>).
+  </p>
+  {% else %}
+  <p>Aucun relevé Google Analytics n'est encore enregistré.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

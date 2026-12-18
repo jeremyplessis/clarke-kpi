@@ -2099,3 +2099,26 @@ class GoogleAnalyticsRepository:
             "SELECT annee, mois, visiteurs FROM ga_visiteurs ORDER BY annee, mois"
         )
         return [(_l["annee"], _l["mois"], _l["visiteurs"]) for _l in _curseur.fetchall()]
+
+    def dernier_releve(self) -> tuple[str, str] | None:
+        """Retourne le relevé le plus récent, (date de mise à jour, origine).
+
+        Les trois tables (visiteurs, canaux, requêtes) sont consultées :
+        la date retenue est la plus récente inscription, quelle qu'elle
+        soit. Retourne ``None`` si aucun relevé n'existe.
+        """
+        _curseur = self._base.connexion.execute(
+            """
+            SELECT date_maj, origine FROM (
+                SELECT date_maj, origine FROM ga_visiteurs
+                UNION ALL SELECT date_maj, origine FROM ga_canaux
+                UNION ALL SELECT date_maj, origine FROM ga_requetes
+            )
+            ORDER BY date_maj DESC
+            LIMIT 1
+            """
+        )
+        _ligne = _curseur.fetchone()
+        if _ligne is None:
+            return None
+        return (_ligne["date_maj"], _ligne["origine"])
