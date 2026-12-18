@@ -57,7 +57,7 @@ body {
     line-height: 1.5;
 }
 main.contenu {
-    max-width: 50em;
+    width: 85%;
     margin: 1.5rem auto 3rem;
     padding: 1.5rem 2rem;
     background: var(--carte);
@@ -537,8 +537,9 @@ aucun événement n'est modifié.</p>
   le contact ne répond plus.</li>
 <li><strong>Réouverture</strong> : l'ajout d'un événement à un dossier fermé efface sa
   fermeture (<code>DossierRepository.rouvrir_si_ferme()</code>).</li>
-<li><strong>État affiché</strong> : motif de fermeture si fermé, sinon dernier événement
-  marquant (Réservation, RDV, Devis, Paiement), sinon « Demande »
+<li><strong>État affiché</strong> : motif de fermeture si fermé, sinon la dernière
+  « Action du contact » portée par les événements du dossier (hors « - »,
+  sans action), sinon « Demande »
   (<code>DossierRepository.etat_affichage()</code>, avec repli par événement pour
   les dossiers hérités sans colonnes).</li>
 </ul>
