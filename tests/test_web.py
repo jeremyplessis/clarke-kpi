@@ -827,10 +827,13 @@ class TestEcranSaisie(unittest.TestCase):
         self.assertEqual(_reponse.status_code, 400)
         self.assertIn("ne figure pas dans la liste des actions", _reponse.text)
 
-    def test_pre_remplissage_depuis_dernier_evenement(self) -> None:
-        """Le dossier pré-remplit canal/provenance du dernier événement (111).
+    def test_valeurs_par_defaut_ajout_evenement(self) -> None:
+        """Les listes de parcours démarrent « non définies » (165).
 
-        La prestation ne se pré-remplit plus : le champ a disparu du
+        Un événement antérieur renseigné n'est plus repris : canal,
+        provenance et canal de réponse démarrent sur leurs valeurs
+        obligatoires, comme pour le premier événement d'un dossier.
+        La prestation ne se pré-remplit pas : le champ a disparu du
         formulaire, la prestation est portée par le dossier.
         """
         _dossier = creer_dossier(
@@ -843,6 +846,7 @@ class TestEcranSaisie(unittest.TestCase):
                 "dossier": str(_dossier),
                 "canal": "mail",
                 "provenance": "Google",
+                "canal2": "téléphone",
                 "action_public": "Demande",
             },
         )
@@ -851,14 +855,24 @@ class TestEcranSaisie(unittest.TestCase):
         # Plus de champ statut ni prestation dans le formulaire (98, 111).
         self.assertNotIn('id="statut_contact"', _reponse.text)
         self.assertNotIn('name="prestation"', _reponse.text)
-        # Les valeurs du dernier événement sont sélectionnées dans les listes.
+        # Les valeurs du dernier événement ne sont pas reprises (165).
+        self.assertNotRegex(
+            _reponse.text, r'<option value="mail" selected>'
+        )
+        self.assertNotRegex(
+            _reponse.text, r'<option value="Google" selected>'
+        )
+        self.assertNotRegex(
+            _reponse.text, r'<option value="téléphone" selected>'
+        )
+        # Les valeurs obligatoires « non définies » sont sélectionnées.
         self.assertRegex(
             _reponse.text,
-            r'<option value="mail" selected>mail</option>',
+            r'<option value="canal non défini" selected>',
         )
         self.assertRegex(
             _reponse.text,
-            r'<option value="Google" selected>Google</option>',
+            r'<option value="provenance non définie" selected>',
         )
         # La personne ne s'affiche pas : elle est portée par le dossier.
         self.assertNotIn('name="personne"', _reponse.text)

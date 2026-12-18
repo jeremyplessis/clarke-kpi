@@ -1908,23 +1908,6 @@ class SuiviRepository:
         _ligne = _curseur.fetchone()
         return self._vers_evenement(_ligne) if _ligne else None
 
-    def dernier_evenement_personne(
-        self, _personne_id: int
-    ) -> EvenementSuivi | None:
-        """Retourne le dernier événement d'une personne (date puis ordre de saisie).
-
-        :param _personne_id: identifiant de la personne.
-        :returns: le dernier événement, ou None si la personne n'en a aucun.
-        """
-        _curseur = self._base.connexion.execute(
-            self.REQUETE_LECTURE
-            + " WHERE s.personne_id = ? "
-            " ORDER BY s.date DESC, s.ordre_saisie DESC LIMIT 1",
-            (_personne_id,),
-        )
-        _ligne = _curseur.fetchone()
-        return self._vers_evenement(_ligne) if _ligne else None
-
     def mettre_a_jour(self, _identifiant: int, _evenement: EvenementSuivi) -> None:
         """Remplace le contenu d'un événement existant.
 
