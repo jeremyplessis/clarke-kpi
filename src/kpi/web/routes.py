@@ -1195,9 +1195,8 @@ class ApplicationWeb:
         (``?dossier=N``) : sans paramètre, retour à la liste des
         dossiers ; dossier inconnu : 404. La personne, les coordonnées
         et la prestation ne se saisissent pas : elles sont portées par
-        le dossier. Le préremplissage contextuel (canal, provenance,
-        canal de réponse) depuis le dernier événement de la personne
-        est conservé (hygiène de saisie).
+        le dossier. Canal, provenance et canal de réponse démarrent sur
+        les valeurs obligatoires « non définies » (165).
         """
         _dossier_param = _requete.query_params.get("dossier", "")
         if not _dossier_param.strip():
@@ -1223,21 +1222,11 @@ class ApplicationWeb:
                 _valeurs["personne"] = _personne.nom
             _valeurs["prestation"] = _dossier.prestation or ""
             _valeurs["detail_prestation"] = _dossier.prestation_detail or ""
-            # Pré-remplissage contextuel depuis le dernier événement
-            # de la personne (hygiène de saisie) : parcours seul, plus
-            # de prestation (111). Une valeur absente du dernier
-            # événement retombe sur la valeur obligatoire par défaut
-            # (133).
-            _dernier = SuiviRepository(
-                _base
-            ).dernier_evenement_personne(_dossier.personne_id)
-            if _dernier is not None:
-                _valeurs.update({
-                    "canal": _dernier.canal or _defauts["canal"],
-                    "provenance": _dernier.provenance
-                    or _defauts["provenance"],
-                    "canal2": _dernier.canal2 or _defauts["canal2"],
-                })
+            # Plus de pré-remplissage contextuel depuis le dernier
+            # événement de la personne : canal, provenance et canal de
+            # réponse démarrent sur les valeurs obligatoires « non
+            # définies » (165), comme pour le premier événement d'un
+            # dossier.
             _contexte["valeurs"] = _valeurs
             _contexte["defauts"] = _defauts
             _contexte["erreurs"] = {}

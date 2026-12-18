@@ -157,6 +157,15 @@ que le parcours. Trois blocs seulement :
 - **La réponse de la photographe** — Action de la photographe, Canal de
   réponse, Commentaire.
 
+À l'ouverture du formulaire d'**ajout**, chaque liste démarre sur sa valeur
+par défaut : la date vaut le jour même, l'action du contact « Demande »,
+l'action de la photographe « Réponse », et les listes du parcours sur leur
+valeur obligatoire — « canal non défini » pour les canaux, « provenance non
+définie » pour la provenance — que ce soit le premier événement du dossier ou
+un événement supplémentaire : le parcours d'un événement précédent n'est
+jamais repris automatiquement. (À la **correction** d'un événement, le
+formulaire affiche ses valeurs enregistrées.)
+
 La **personne** (nom, téléphone, email) et la **prestation** (nom et
 détail) ne s'y saisissent pas : elles sont portées par le **dossier**
 d'ouverture. L'ajout d'un événement n'est possible que depuis l'écran

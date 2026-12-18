@@ -813,37 +813,6 @@ class TestPersonneNormalisation(unittest.TestCase):
         )
         self.assertIsNone(self._personnes.trouver_par_nom_normalise("inconnu"))
 
-    def test_dernier_evenement_personne(self) -> None:
-        """Le dernier événement d'une personne est le plus récent (date, ordre)."""
-        _suivi = SuiviRepository(self._base)
-        _pid = self._personnes.obtenir_ou_creer("Alice Martin")
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 1, 10), personne="Alice Martin",
-            canal="mail", prestation="Mariage",
-        ))
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 2, 5), personne="Alice Martin",
-            canal="instagram", prestation="Séances",
-        ))
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 1, 20), personne="Alice Martin",
-            canal="téléphone",
-        ))
-        self._base.valider()
-        _dernier = _suivi.dernier_evenement_personne(_pid)
-        self.assertIsNotNone(_dernier)
-        assert _dernier is not None
-        self.assertEqual(_dernier.date, date(2025, 2, 5))
-        self.assertEqual(_dernier.canal, "instagram")
-        self.assertEqual(_dernier.prestation, "Séances")
-
-    def test_dernier_evenement_personne_sans_evenement(self) -> None:
-        """Une personne sans événement retourne None."""
-        _suivi = SuiviRepository(self._base)
-        _pid = self._personnes.obtenir_ou_creer("Nouvelle Personne")
-        self._base.valider()
-        self.assertIsNone(_suivi.dernier_evenement_personne(_pid))
-
 
 class TestCoordonneesPersonne(unittest.TestCase):
     """Tests des coordonnées structurées de la personne (D2)."""
