@@ -277,9 +277,9 @@ vides.
 Le dossier MUST posséder un état de fermeture explicite : `fermeture_motif`
 ∈ {Confirmation, Refus, Ghost} et `fermeture_date`, NULL tant que le
 dossier est ouvert. L'état affiché d'un dossier est déduit de ses
-événements : motif de fermeture si le dossier est fermé, sinon dernier
-événement marquant (Réservation, RDV, Devis, Paiement…), sinon
-« Demande ».
+événements : motif de fermeture si le dossier est fermé, sinon la
+dernière « Action du contact » portée par ses événements (hors valeur
+« - »), sinon « Demande ».
 
 #### Scenario: Motifs de fermeture, réouverture et signaux d'inactivité
 
@@ -339,8 +339,29 @@ dossier est ouvert. L'état affiché d'un dossier est déduit de ses
 
 #### Scenario: État déduit affiché
 
-- **WHEN** un dossier ouvert a pour dernier événement marquant un « RDV »
+- **WHEN** un dossier ouvert a pour dernière « Action du contact » un
+  « RDV »
 - **THEN** l'état affiché est « RDV »
+
+#### Scenario: Action du contact non marquante prise en compte
+
+- **WHEN** un dossier ouvert porte successivement les actions du contact
+  « Demande » puis « Réponse »
+- **THEN** l'état affiché est « Réponse » (la dernière action du contact,
+  même si elle ne fait pas partie des anciennes actions marquantes)
+
+#### Scenario: Événements sans action du contact ignorés
+
+- **WHEN** le dernier événement d'un dossier ouvert ne porte aucune
+  action du contact (valeur « - »), et l'avant-dernier porte « Relance »
+- **THEN** l'état affiché est « Relance » (les événements sans action du
+  contact ne déterminent pas l'état)
+
+#### Scenario: Repli sur « Demande »
+
+- **WHEN** un dossier ouvert n'a aucun événement portant une action du
+  contact
+- **THEN** l'état affiché est « Demande »
 
 ### Requirement: Système d'alertes d'inactivité
 

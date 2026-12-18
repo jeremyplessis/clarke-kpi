@@ -7,6 +7,15 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
+## 🎉 **A venir**
+
+### ✨ Nouvelles fonctionnalités
+
+- **État du dossier** : Sur l'écran « Dossiers », l'indicateur d'état de chaque dossier affiche désormais la dernière « Action du contact » enregistrée — Demande, Réponse, Relance, RDV… — telle qu'elle figure dans vos listes 📇
+  *Les actions purement côté photographe (Devis, Lien de réservation…) ne changent plus l'état affiché : un événement sans action du contact est ignoré, l'état reste la dernière action réelle du contact. Un dossier dont aucun événement ne porte d'action du contact affiche « Demande », et un dossier fermé garde toujours son motif (Refus, Confirmation, Ghost). Le filtre avancé « État » retrouve les dossiers avec ces nouvelles valeurs, sur la liste comme sur la fiche d'un dossier*
+
+---
+
 ## 🎉 **1.2.0** *(18 décembre 2026)*
 
 ### ✨ Nouveautés
