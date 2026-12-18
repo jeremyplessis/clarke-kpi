@@ -125,52 +125,50 @@ une information de saisie.
 - **AND** si l'événement n'était rattaché à aucun dossier, il en reste
   détaché
 
-### Requirement: Pré-remplissage du formulaire pour une personne existante
+### Requirement: Valeurs par défaut du formulaire d'ajout d'événement
 
-Quand la page de saisie est ouverte depuis l'écran d'un dossier, les
-champs canal, provenance et canal de réponse MUST être pré-remplis avec
-les valeurs du **dernier événement** de la personne du dossier (dernier
-au sens date puis ordre de saisie).
+Le formulaire « Nouvel événement », ouvert depuis l'écran d'un
+dossier, présente toujours les mêmes valeurs initiales, que la
+personne du dossier ait déjà des événements ou non : les listes
+« Canal du contact », « Provenance » et « Canal de réponse » MUST
+être initialisées sur leur valeur obligatoire « non définie », sans
+reprendre les valeurs du dernier événement de la personne.
 
-#### Scenario: Valeurs par défaut des champs non repris
+#### Scenario: Ouverture pour une personne ayant déjà des événements
 
-- **WHEN** la page de saisie est ouverte depuis l'écran d'un dossier
+- **GIVEN** la personne du dossier a déjà des événements dont le
+  dernier porte « Instagram » en canal du contact
+- **WHEN** la page « Nouvel événement » est ouverte depuis l'écran de
+  ce dossier
+- **THEN** la liste « Canal du contact » sélectionne « canal non
+  défini », la liste « Provenance » sélectionne « provenance non
+  définie » et la liste « Canal de réponse » sélectionne « canal non
+  défini »
+- **AND** aucune valeur du dernier événement n'est reprise
+
+#### Scenario: Premier événement d'un dossier
+
+- **WHEN** la page « Nouvel événement » est ouverte depuis l'écran d'un
+  dossier dont la personne n'a aucun événement antérieur
+- **THEN** le formulaire présente exactement les mêmes valeurs
+  initiales que pour une personne ayant déjà des événements
+
+#### Scenario: Valeurs du formulaire
+
+- **WHEN** la page « Nouvel événement » est ouverte depuis l'écran
+  d'un dossier
 - **THEN** la date vaut aujourd'hui et le commentaire est vide
 - **AND** l'action du contact vaut « Demande » et l'action de la
   photographe vaut « Réponse »
-- **AND** les champs sans valeur reprise prennent leur valeur
-  obligatoire par défaut (« canal non défini » pour les canaux,
-  « provenance non définie » pour la provenance), et aucune liste du
-  formulaire ne propose l'option « — »
+- **AND** aucune liste du formulaire ne propose l'option « — »
 - **AND** la personne, le téléphone, l'email et la prestation ne sont
-  plus pré-remplis : ces champs n'existent plus dans le formulaire
+  pas pré-remplis : ces champs n'existent plus dans le formulaire
   d'événement (portés par le dossier)
 
-#### Scenario: Enchaînement sur la même personne
+#### Scenario: Écran de modification inchangé
 
-- **WHEN** l'utilisateurice enregistre un événement pour « Alice Grare »
-  puis ouvre « Nouvel événement » depuis le dossier d'Alice
-- **THEN** le formulaire s'ouvre avec canal / provenance / canal de
-  réponse égaux à ceux du dernier événement d'Alice Grare
-- **AND** aucun champ personne ni prestation n'apparaît
-
-#### Scenario: Personne sans événement
-
-- **WHEN** la page de saisie est ouverte depuis un dossier dont la
-  personne n'a aucun événement antérieur
-- **THEN** seul le champ date est pré-rempli (aujourd'hui), le
-  commentaire est vide
-- **AND** l'action du contact vaut « Demande », l'action de la
-  photographe vaut « Réponse », les canaux valent
-  « canal non défini » et la provenance vaut
-  « provenance non définie »
-
-#### Scenario: Dernier événement sans canal
-
-- **GIVEN** un dernier événement sans canal du contact (colonne NULL)
-- **WHEN** la page de saisie est ouverte depuis l'écran de son dossier
-- **THEN** la liste « Canal du contact » sélectionne
-  « canal non défini », et l'option « — » n'est pas proposée
+- **WHEN** l'écran « Modifier un événement » est ouvert
+- **THEN** les champs affichent les valeurs stockées de l'événement
 
 ### Requirement: Pas de doublon de personne à la saisie
 
