@@ -57,7 +57,7 @@ body {
     line-height: 1.5;
 }
 main.contenu {
-    max-width: 50em;
+    width: 85%;
     margin: 1.5rem auto 3rem;
     padding: 1.5rem 2rem;
     background: var(--carte);
@@ -257,7 +257,8 @@ personne + une prestation + les événements qui en découlent).</p>
 <li>la <strong>personne</strong> (nom, téléphone, email) et son <strong>type</strong> (prospect ou
   client, affiché comme dans la liste en étiquette colorée 🟢 / 🟡, à côté
   de l'étiquette « État »), la <strong>prestation</strong> et l'<strong>état</strong> du dossier
-  (Demande, RDV, Devis, Paiement… ou Refus, Confirmation, Ghost) ;</li>
+  (la dernière action du contact : Demande, Réponse, RDV… ou le motif de
+  fermeture : Refus, Confirmation, Ghost) ;</li>
 <li>la <strong>liste de ses événements</strong>, du premier au dernier : <strong>un clic
   n'importe où sur la ligne</strong> d'un événement ouvre sa correction (la
   ligne est surlignée au survol pour le signaler), et l'<strong>icône 🗑️</strong> en
@@ -290,6 +291,14 @@ que le parcours. Trois blocs seulement :</p>
 <li><strong>La réponse de la photographe</strong> — Action de la photographe, Canal de
   réponse, Commentaire.</li>
 </ul>
+<p>À l'ouverture du formulaire d'<strong>ajout</strong>, chaque liste démarre sur sa valeur
+par défaut : la date vaut le jour même, l'action du contact « Demande »,
+l'action de la photographe « Réponse », et les listes du parcours sur leur
+valeur obligatoire — « canal non défini » pour les canaux, « provenance non
+définie » pour la provenance — que ce soit le premier événement du dossier ou
+un événement supplémentaire : le parcours d'un événement précédent n'est
+jamais repris automatiquement. (À la <strong>correction</strong> d'un événement, le
+formulaire affiche ses valeurs enregistrées.)</p>
 <p>La <strong>personne</strong> (nom, téléphone, email) et la <strong>prestation</strong> (nom et
 détail) ne s'y saisissent pas : elles sont portées par le <strong>dossier</strong>
 d'ouverture. L'ajout d'un événement n'est possible que depuis l'écran
@@ -451,7 +460,14 @@ seulement quand tout tient sur une seule page.</p>
 l'état du dossier, et le <strong>type de la personne sous forme d'étiquette
 colorée</strong> :</p>
 <ul>
-<li>🟢 étiquette <strong>verte</strong> = <strong>client</strong> ;</li>
+<li>
+<p>l'<strong>état</strong> du dossier est la dernière <strong>Action du contact</strong> enregistrée
+  (Demande, Réponse, Relance, RDV…), ou le motif de fermeture pour un
+  dossier clos (Refus, Confirmation, Ghost) ;</p>
+</li>
+<li>
+<p>🟢 étiquette <strong>verte</strong> = <strong>client</strong> ;</p>
+</li>
 <li>🟡 étiquette <strong>jaune</strong> = <strong>prospect</strong> (à transformer !) ;</li>
 <li>étiquette grise = « statut inconnu » (aucun événement ne porte encore de
   statut pour cette personne).</li>

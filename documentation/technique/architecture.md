@@ -314,8 +314,9 @@ stateDiagram-v2
   le contact ne répond plus.
 - **Réouverture** : l'ajout d'un événement à un dossier fermé efface sa
   fermeture (`DossierRepository.rouvrir_si_ferme()`).
-- **État affiché** : motif de fermeture si fermé, sinon dernier événement
-  marquant (Réservation, RDV, Devis, Paiement), sinon « Demande »
+- **État affiché** : motif de fermeture si fermé, sinon la dernière
+  « Action du contact » portée par les événements du dossier (hors « - »,
+  sans action), sinon « Demande »
   (`DossierRepository.etat_affichage()`, avec repli par événement pour
   les dossiers hérités sans colonnes).
 
@@ -796,8 +797,9 @@ organisé en trois groupes logiques, pré-rempli et avec valeurs mémorisées :
 3. **La réponse** : action du photographe, canal utilisé, commentaire.
 
 Confort prévu : les listes déroulantes proposent les valeurs actives en premier,
-préremplissage contextuel (canal, provenance, canal de réponse) depuis le
-dernier événement de la personne du dossier, correction immédiate d'une ligne
+et chaque liste du parcours démarre sur sa valeur obligatoire « non définie »
+(canaux, provenance — plus de reprise du dernier événement de la personne,
+demande 165), correction immédiate d'une ligne
 récente. La prestation, elle aussi portée par le dossier, ne se saisit plus
 depuis la demande 111 (elle reste saisissable sur les formulaires de dossier
 « + Dossier » et modification).

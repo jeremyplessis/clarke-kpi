@@ -813,37 +813,6 @@ class TestPersonneNormalisation(unittest.TestCase):
         )
         self.assertIsNone(self._personnes.trouver_par_nom_normalise("inconnu"))
 
-    def test_dernier_evenement_personne(self) -> None:
-        """Le dernier événement d'une personne est le plus récent (date, ordre)."""
-        _suivi = SuiviRepository(self._base)
-        _pid = self._personnes.obtenir_ou_creer("Alice Martin")
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 1, 10), personne="Alice Martin",
-            canal="mail", prestation="Mariage",
-        ))
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 2, 5), personne="Alice Martin",
-            canal="instagram", prestation="Séances",
-        ))
-        _suivi.ajouter(EvenementSuivi(
-            date=date(2025, 1, 20), personne="Alice Martin",
-            canal="téléphone",
-        ))
-        self._base.valider()
-        _dernier = _suivi.dernier_evenement_personne(_pid)
-        self.assertIsNotNone(_dernier)
-        assert _dernier is not None
-        self.assertEqual(_dernier.date, date(2025, 2, 5))
-        self.assertEqual(_dernier.canal, "instagram")
-        self.assertEqual(_dernier.prestation, "Séances")
-
-    def test_dernier_evenement_personne_sans_evenement(self) -> None:
-        """Une personne sans événement retourne None."""
-        _suivi = SuiviRepository(self._base)
-        _pid = self._personnes.obtenir_ou_creer("Nouvelle Personne")
-        self._base.valider()
-        self.assertIsNone(_suivi.dernier_evenement_personne(_pid))
-
 
 class TestCoordonneesPersonne(unittest.TestCase):
     """Tests des coordonnées structurées de la personne (D2)."""
@@ -1406,11 +1375,12 @@ class TestFermetureDossiers(unittest.TestCase):
             self._dossiers.etat_affichage(_id_dossier), "Refus"
         )
 
-    def test_etat_affichage_dernier_marquant(self) -> None:
-        """État d'un dossier ouvert : dernier événement marquant.
+    def test_etat_affichage_derniere_action_contact(self) -> None:
+        """État d'un dossier ouvert : dernière action du contact.
 
-        Valeurs témoins : Demande → Devis → RDV → l'état affiché est
-        « RDV » (dernier marquant dans l'ordre de saisie).
+        Valeurs témoins : Demande → Devis (action photographe seule)
+        → RDV → l'état affiché est « RDV » (dernière action du
+        contact dans l'ordre de saisie).
         """
         _id_dossier = self._dossier_unique("Alice Martin")
         self._ajouter("Alice Martin", action_photographe="Devis",
@@ -1421,11 +1391,47 @@ class TestFermetureDossiers(unittest.TestCase):
             self._dossiers.etat_affichage(_id_dossier), "RDV"
         )
 
-    def test_etat_affichage_demande_par_defaut(self) -> None:
-        """Sans événement marquant, l'état affiché est « Demande »."""
+    def test_etat_affichage_action_non_marquante(self) -> None:
+        """Une action du contact quelconque détermine l'état.
+
+        Valeurs témoins : Demande → Réponse (action du contact, hors
+        anciennes actions marquantes) → l'état affiché est « Réponse ».
+        """
+        _id_dossier = self._dossier_unique("Alice Martin")
+        self._ajouter("Alice Martin", action_public="Réponse",
+                      dossier_id=_id_dossier)
+        self.assertEqual(
+            self._dossiers.etat_affichage(_id_dossier), "Réponse"
+        )
+
+    def test_etat_affichage_sans_action_recente(self) -> None:
+        """Un événement sans action du contact ne détermine pas l'état.
+
+        Valeurs témoins : Demande → Devis (action photographe seule,
+        dernier événement saisi) → l'état affiché reste « Demande »,
+        la dernière action du contact du dossier.
+        """
         _id_dossier = self._dossier_unique("Alice Martin")
         self._ajouter("Alice Martin", action_photographe="Devis",
                       dossier_id=_id_dossier)
+        self.assertEqual(
+            self._dossiers.etat_affichage(_id_dossier), "Demande"
+        )
+
+    def test_etat_affichage_repli_sans_action_contact(self) -> None:
+        """Repli : aucun événement du dossier ne porte d'action du contact.
+
+        Valeurs témoins : dossier créé sans Demande, un seul événement
+        d'action photographe « Devis » → l'état affiché est « Demande ».
+        """
+        self._ajouter("Alice Martin", action_photographe="Devis")
+        _pid = self._personnes.trouver_par_nom("Alice Martin")
+        assert _pid is not None
+        _id_dossier = self._dossiers.creer(_pid, "2026-06-28")
+        self._base.connexion.execute(
+            "UPDATE suivi_activite SET dossier_id = ? WHERE personne_id = ?",
+            (_id_dossier, _pid),
+        )
         self.assertEqual(
             self._dossiers.etat_affichage(_id_dossier), "Demande"
         )
