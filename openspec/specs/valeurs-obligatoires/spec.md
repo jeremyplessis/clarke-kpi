@@ -162,12 +162,9 @@ passage client, statuts « client » / « prospect »).
 
 Sur les écrans de saisie et de modification de dossier (« + Dossier »,
 modification d'un dossier) comme d'événement (ajout, modification,
-ré-affichage après erreur), toute liste — déroulante ou saisissable —
-dont le référentiel possède exactement une valeur obligatoire SHALL
-présenter cette valeur par défaut à la place de l'option vide « — ».
-La saisie libre d'une autre valeur (138) remplace ce défaut ;
-une valeur vide à la soumission retombe toujours sur la valeur
-obligatoire.
+ré-affichage après erreur), toute liste déroulante dont le référentiel
+possède exactement une valeur obligatoire SHALL présenter cette valeur
+sélectionnée par défaut à la place de l'option vide « — ».
 
 #### Scenario: Exceptions et valeur stockée
 
@@ -216,26 +213,15 @@ obligatoire.
 
 - **GIVEN** un événement stocké sans canal du contact
 - **WHEN** son formulaire de modification est affiché
-- **THEN** la liste « Canal du contact » présente
+- **THEN** la liste « Canal du contact » sélectionne
   « canal non défini »
 
 #### Scenario: La valeur stockée prime sur le défaut
 
 - **GIVEN** un événement stocké avec le canal du contact « Instagram »
 - **WHEN** son formulaire de modification est affiché
-- **THEN** la liste « Canal du contact » présente « Instagram »,
+- **THEN** la liste « Canal du contact » sélectionne « Instagram »,
   pas « canal non défini »
-
-#### Scenario: La saisie libre remplace le défaut, le vide le restaure
-
-- **GIVEN** le formulaire « + Dossier » affiché
-- **WHEN** « Canal du contact » reçoit la saisie « Snapchat »
-- **THEN** « Snapchat » remplace le défaut « canal non défini » dans
-  le champ (et est créée à l'enregistrement, 138)
-- **WHEN** « Tout effacer » est activé, ou le champ est vidé puis
-  soumis
-- **THEN** le champ présente à nouveau « canal non défini », et
-  l'événement enregistré porte « canal non défini »
 
 #### Scenario: Le Statut de la modification d'un dossier garde « — »
 

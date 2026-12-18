@@ -655,7 +655,7 @@ class ApplicationWeb:
         """Crée un dossier : personne, prestation et premier événement.
 
         Les validations du formulaire d'événement s'appliquent
-        (listes saisissables, origine vérifiée) ; la prestation et le
+        (listes fermées, origine vérifiée) ; la prestation et le
         premier événement sont obligatoires. L'utilisateurice est
         redirigée vers l'écran du dossier créé.
         """
@@ -672,6 +672,7 @@ class ApplicationWeb:
             # obligatoire par défaut (133).
             self._normaliser_defauts(_base, _valeurs)
             _erreurs = self._verifier_saisie_dossier(_valeurs)
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
             _erreurs.update(
                 self._verifier_coordonnees(
                     _base, _valeurs, _personne_existante=True
@@ -725,16 +726,13 @@ class ApplicationWeb:
             _statut = _optionnel(_valeurs["statut_contact"])
             if _pid is not None and _statut:
                 _personnes.definir_statut(_pid, _statut)
-            # Prestation du dossier : la liste saisissable porte le
-            # libellé calculé du couple, décomposé ici (125) puis
-            # résolu sans casse ni accents (138).
+            # Prestation du dossier : la déroulante porte le libellé
+            # calculé du couple, décomposé ici (125).
             _nom_prestation, _detail_prestation = analyser_libelle_couple(
                 _valeurs["prestation"].strip()
             )
-            _prestation_id = (
-                _referentiels.obtenir_ou_creer_couple_saisie(
-                    _nom_prestation, _detail_prestation
-                )
+            _prestation_id = _referentiels.obtenir_ou_creer_couple(
+                _nom_prestation, _detail_prestation
             )
             _evenement = EvenementSuivi(
                 date=date.fromisoformat(_valeurs["date"]),
@@ -1095,11 +1093,8 @@ class ApplicationWeb:
                     )
                     DossierRepository(_base).definir_prestation(
                         _identifiant,
-                        ReferentielRepository(_base)
-                        .obtenir_ou_creer_couple_saisie(
-                            *analyser_libelle_couple(
-                                _valeurs["prestation"].strip()
-                            )
+                        ReferentielRepository(_base).obtenir_ou_creer(
+                            "prestation", _valeurs["prestation"].strip()
                         ),
                     )
                     _base.valider()
@@ -1401,7 +1396,7 @@ class ApplicationWeb:
         valide, rien n'est enregistré et l'utilisateurice revient à la
         liste des dossiers. La personne et la prestation de
         l'événement viennent du dossier, jamais du formulaire. En cas
-        d'erreur (date invalide), le formulaire est
+        d'erreur (date invalide, action inconnue), le formulaire est
         réaffiché avec toutes les valeurs saisies et un message à côté
         du champ concerné : rien n'est perdu.
         """
@@ -1428,6 +1423,7 @@ class ApplicationWeb:
             # Un parcours vide (POST forgé, 133) retombe sur la
             # valeur obligatoire par défaut.
             self._normaliser_defauts(_base, _valeurs)
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
         finally:
             _base.fermer()
         if _erreurs:
@@ -1522,6 +1518,11 @@ class ApplicationWeb:
         finally:
             _base.fermer()
         _erreurs = self._verifier_saisie(_valeurs)
+        _base = self._ouvrir_base()
+        try:
+            _erreurs.update(self._verifier_actions_actives(_base, _valeurs))
+        finally:
+            _base.fermer()
         if _erreurs:
             return self._reafficher_formulaire(
                 _requete, _valeurs, _erreurs, _identifiant=_identifiant
@@ -2570,8 +2571,7 @@ class ApplicationWeb:
 
         Le formulaire travaille dans le contexte d'un dossier et ne
         saisit ni personne ni prestation (111) : seules les listes
-        saisissables du parcours (actions, canaux, provenances)
-        embarquent (138).
+        fermées du parcours (actions, canaux, provenances) embarquent.
         """
         _base = self._ouvrir_base()
         try:
@@ -2623,6 +2623,33 @@ class ApplicationWeb:
             date.fromisoformat(_valeurs["date"])
         except ValueError:
             _erreurs["date"] = "La date saisie n'est pas valide (jj/mm/aaaa)."
+        return _erreurs
+
+    def _verifier_actions_actives(
+        self, _base: BaseDonnees, _valeurs: dict
+    ) -> dict[str, str]:
+        """Vérifie que les actions saisies sont des valeurs actives du référentiel.
+
+        Liste fermée côté saisie web : une action inconnue ou retirée
+        (``actif = 0``) est refusée, le formulaire est réaffiché avec un
+        message. L'import Excel conserve la création automatique.
+
+        :returns: dictionnaire champ -> message d'erreur (vide si OK).
+        """
+        _erreurs: dict[str, str] = {}
+        _referentiels = ReferentielRepository(_base)
+        # Depuis 142, les actions vivent dans deux référentiels
+        # distincts : chaque colonne est validée contre le sien.
+        for _champ, _table in (
+            ("action_public", "action_contact"),
+            ("action_photographe", "action_photographe"),
+        ):
+            _valeur = _valeurs[_champ].strip()
+            if _valeur and not _referentiels.est_active(_table, _valeur):
+                _erreurs[_champ] = (
+                    f"« {_valeur} » ne figure pas dans la liste des actions. "
+                    "Choisissez une valeur dans la liste déroulante."
+                )
         return _erreurs
 
     def _verifier_coordonnees(

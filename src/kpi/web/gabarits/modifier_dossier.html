@@ -69,27 +69,12 @@
 
     <fieldset>
       <legend>Prestation</legend>
-      {# Liste saisissable unique (125, 138) : chaque prestation porte
-         son libellé calculé — « Nom — Détails » si les deux sont
-         définis, « Nom » seul sinon ; un libellé absent des
-         suggestions peut être saisi directement. #}
-      <div class="{% if erreurs is defined and erreurs.get('prestation') %}champ-erreur{% endif %}">
-        <label for="prestation">Prestation</label>
-        <input type="text" id="prestation" name="prestation" list="prestation-liste"
-               value="{{ valeurs.prestation or defauts.prestation }}" autocomplete="off"
-               data-defaut="{{ defauts.prestation }}">
-        <datalist id="prestation-liste">
-          {% for _option in referentiels.prestation %}
-          <option value="{{ _option }}"></option>
-          {% endfor %}
-        </datalist>
-        <p class="aide">Une prestation absente des suggestions peut se
-        saisir directement (« Nom — Détail » pour un couple) : elle est
-        créée à l'enregistrement.</p>
-        {% if erreurs is defined and erreurs.get('prestation') %}
-        <p class="message-erreur">{{ erreurs.prestation }}</p>
-        {% endif %}
-      </div>
+      {# Déroulante unique (125) : chaque prestation porte son libellé
+         calculé — « Nom — Détails » si les deux sont définis, « Nom »
+         seul sinon. #}
+      {{ champ_select('prestation', 'Prestation', referentiels.prestation, valeurs.prestation, defauts.prestation) }}
+      <p class="aide">Une prestation absente de la liste se crée depuis
+      la page « Listes ».</p>
     </fieldset>
 
     <div class="actions">
