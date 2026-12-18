@@ -7,6 +7,15 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
+## 🎉 **À venir**
+
+### ✨ Nouveautés
+
+- **Connecteur Google Analytics 4** : Un onglet « GA4 » dans l'application récupère les visiteurs, les canaux d'arrivée et les requêtes de recherche de votre site directement depuis Google Analytics, sur la période de votre choix 📊
+  *Après une préparation faite une seule fois — création d'un compte de service Google et de sa clé `ga4-credentials.json` à la racine du projet, guide pas à pas dans la documentation technique —, saisissez le Property ID de la propriété GA4 puis le premier et le dernier mois à relever : chaque mois déjà présent dans la base est remplacé, jamais dupliqué, et les relevés importés du classeur Excel restent distincts (origine « api » contre « manuel »). Les erreurs sont expliquées en clair : clé manquante ou invalide, ID de mesure « G-… » du flux confondu avec le Property ID (le nombre), propriété inaccessible. Un site sans moteur de recherche interne suivi ne remonte aucune requête — les termes vides renvoyés par l'API dans ce cas sont ignorés — et les tables `ga_visiteurs`, `ga_canaux` et `ga_requetes` de la base se remplissent automatiquement, prêtes pour les indicateurs reportés à venir (étape 7 de la feuille de route)*
+
+---
+
 ## 🎉 **1.1.1** *(13 décembre 2026)*
 
 ### 🐛 Corrections de bugs
@@ -437,7 +446,7 @@ En mode développement, vous verrez des versions comme :
 | 3 | Écran de saisie | ✅ Terminé | 0.0.1 |
 | 4 | Lanceur macOS + gestion des versions | ✅ Terminé | 0.0.2 |
 | 5 | Écrans de consultation + Export PDF | 🚧 Consultation livrée en 0.0.3, PDF à venir | 0.0.3 |
-| 6 | Connecteur Google Analytics 4 | ⏳ À venir | À définir |
+| 6 | Connecteur Google Analytics 4 | 🚧 Connecteur livré, publication à venir | À définir |
 | 7 | Indicateurs reportés (visiteurs GA, conversions) | ⏳ À venir | À définir |
 
 ---
