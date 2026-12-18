@@ -23,7 +23,9 @@
     base : un mois déjà relevé est remplacé, jamais dupliqué. Le compte
     de service est lu dans le fichier
     « <code>{{ chemin_cle }}</code> » (voir la documentation
-    « Connecteur GA4 » pour sa création).
+    « Connecteur GA4 » pour sa création). Le « Property ID » est le
+    nombre affiché dans GA4 (Admin → Propriété → Détails de la
+    propriété) — pas l'ID de mesure « G-… » du flux de données.
   </p>
 
   <form method="post" action="/ga4/recuperer">
@@ -32,9 +34,9 @@
       <div class="grille">
         <div>
           <label for="property_id">Property ID</label>
-          <input type="number" id="property_id" name="property_id"
-                 value="{{ property_id }}" required min="1"
-                 inputmode="numeric" placeholder="123456789">
+          <input type="text" id="property_id" name="property_id"
+                 value="{{ property_id }}" inputmode="numeric"
+                 placeholder="123456789">
         </div>
         <div></div>
         <div>

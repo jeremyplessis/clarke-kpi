@@ -59,6 +59,7 @@ classeur restent `manuel`.
 |---|---|
 | « Clé du compte de service introuvable » | le fichier `ga4-credentials.json` n'est pas à la racine du projet : le replacer |
 | « Clé du compte de service invalide » | re-télécharger la clé JSON depuis Google Cloud Console |
+| « "G-…" est l'ID de mesure… » | tu as saisi l'ID de mesure du flux (`G-…`) : il faut le **nombre** du Property ID (GA4 → Admin → Propriété → Détails de la propriété) |
 | « Propriété GA4 … inaccessible » | vérifier le Property ID, l'accès Lecteur du compte de service et la connexion internet |
 
 Dans tous les cas, **aucune donnée n'est modifiée** tant que la

@@ -165,9 +165,25 @@ GA4, aucune requête réseau n'est émise).</p>
    accès à la propriété → + » puis ajouter l'adresse email du compte de
    service (visible dans Cloud Console, forme
    <code>kpi-lecture@projet.iam.gserviceaccount.com</code>) avec le rôle
-   <strong>Lecteur</strong> ;</li>
-<li>Noter le <strong>Property ID</strong> : numéro affiché dans « Admin → Propriété →
-   Détails de la propriété » (par ex. <code>123456789</code>).</li>
+   <strong>Lecteur</strong>. ⚠️ Si l'interface refuse l'adresse (« Cette adresse
+   e-mail ne correspond à aucun compte Google » — comportement constaté
+   avec les comptes de service), passer par l'<strong>API Admin</strong> :</li>
+<li>activer l'« API Google Analytics Admin » dans Cloud Console
+      (<code>console.cloud.google.com/apis/library/analyticsadmin.googleapis.com</code>) ;</li>
+<li>ouvrir la page de référence
+      <code>developers.google.com/analytics/devguides/config/admin/v1/rest/v1alpha/properties.accessBindings/create</code>
+      et cliquer « Try this API » en s'authentifiant avec le compte
+      administrateur GA4 ;</li>
+<li><code>parent</code> : <code>properties/&lt;Property ID&gt;</code>, corps de requête
+      <code>{"roles": ["predefinedRoles/viewer"], "user": "&lt;adresse du
+      compte de service&gt;"}</code> → « Exécuter » (réponse 200 attendue) ;</li>
+<li>le compte de service apparaît alors dans « Gestion des accès »
+      avec le rôle Lecteur ;</li>
+<li>Noter le <strong>Property ID</strong> : <strong>nombre</strong> affiché dans « Admin →
+   Propriété → Détails de la propriété » (par ex. <code>123456789</code>).
+   ⚠️ Ne pas confondre avec l'<strong>ID de mesure</strong> du flux de données
+   (<code>G-XXXX…</code>, utilisé pour le marquage du site) : le connecteur attend
+   le nombre, et un <code>G-…</code> est refusé avec un message explicite.</li>
 </ol>
 <h2>⚙️ Configuration</h2>
 <table>
@@ -249,7 +265,7 @@ schéma :</p>
 </tr>
 <tr>
 <td><code>ga_requetes</code></td>
-<td>requêtes de recherche du mois (dimension <code>searchTerm</code>, vide si le site n'expose pas de recherche interne)</td>
+<td>requêtes de recherche du mois (dimension <code>searchTerm</code>, vide si le site n'expose pas de recherche interne ; les termes vides renvoyés par l'API dans ce cas sont filtrés)</td>
 </tr>
 </tbody>
 </table>

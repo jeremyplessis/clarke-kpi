@@ -150,7 +150,10 @@ class ConnecteurGA4:
         """Retourne les requêtes de recherche du mois et leurs occurrences.
 
         Retourne un dictionnaire vide si la propriété n'expose pas la
-        dimension ``searchTerm`` (site sans moteur de recherche interne).
+        dimension ``searchTerm`` (site sans moteur de recherche interne
+        suivi). Les termes vides renvoyés par l'API dans ce cas sont
+        ignorés : ils représentent l'ensemble des visiteurs, pas une
+        recherche.
         """
         try:
             _lignes = self._rapport(
@@ -163,6 +166,7 @@ class ConnecteurGA4:
         return {
             _ligne["searchTerm"]: int(_ligne["__total__"])
             for _ligne in _lignes
+            if _ligne["searchTerm"].strip()
         }
 
     def recuperer_periode(

@@ -39,9 +39,25 @@ GA4, aucune requête réseau n'est émise).
    accès à la propriété → + » puis ajouter l'adresse email du compte de
    service (visible dans Cloud Console, forme
    `kpi-lecture@projet.iam.gserviceaccount.com`) avec le rôle
-   **Lecteur** ;
-7. Noter le **Property ID** : numéro affiché dans « Admin → Propriété →
-   Détails de la propriété » (par ex. `123456789`).
+   **Lecteur**. ⚠️ Si l'interface refuse l'adresse (« Cette adresse
+   e-mail ne correspond à aucun compte Google » — comportement constaté
+   avec les comptes de service), passer par l'**API Admin** :
+   1. activer l'« API Google Analytics Admin » dans Cloud Console
+      (`console.cloud.google.com/apis/library/analyticsadmin.googleapis.com`) ;
+   2. ouvrir la page de référence
+      `developers.google.com/analytics/devguides/config/admin/v1/rest/v1alpha/properties.accessBindings/create`
+      et cliquer « Try this API » en s'authentifiant avec le compte
+      administrateur GA4 ;
+   3. `parent` : `properties/<Property ID>`, corps de requête
+      `{"roles": ["predefinedRoles/viewer"], "user": "<adresse du
+      compte de service>"}` → « Exécuter » (réponse 200 attendue) ;
+   4. le compte de service apparaît alors dans « Gestion des accès »
+      avec le rôle Lecteur ;
+7. Noter le **Property ID** : **nombre** affiché dans « Admin →
+   Propriété → Détails de la propriété » (par ex. `123456789`).
+   ⚠️ Ne pas confondre avec l'**ID de mesure** du flux de données
+   (`G-XXXX…`, utilisé pour le marquage du site) : le connecteur attend
+   le nombre, et un `G-…` est refusé avec un message explicite.
 
 ## ⚙️ Configuration
 
@@ -84,7 +100,7 @@ schéma :
 |---|---|
 | `ga_visiteurs` | visiteurs uniques du mois (métrique GA4 `totalUsers`, agrégée sur le mois) |
 | `ga_canaux` | visiteurs du mois par canal (dimension `sessionDefaultChannelGroup`) |
-| `ga_requetes` | requêtes de recherche du mois (dimension `searchTerm`, vide si le site n'expose pas de recherche interne) |
+| `ga_requetes` | requêtes de recherche du mois (dimension `searchTerm`, vide si le site n'expose pas de recherche interne ; les termes vides renvoyés par l'API dans ce cas sont filtrés) |
 
 Chaque écriture passe par `GoogleAnalyticsRepository` avec
 `origine="api"` : les méthodes `enregistrer_*` sont idempotentes

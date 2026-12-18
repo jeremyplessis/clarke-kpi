@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -65,7 +66,10 @@ class FauxClientGA4:
     Le rapport sans dimension retourne 312 visiteurs ; la dimension
     ``sessionDefaultChannelGroup`` retourne « Organic Search » 180 et
     « Direct » 132 (témoin : 180 + 132 = 312) ; la dimension
-    ``searchTerm`` retourne « photographe versailles » 12.
+    ``searchTerm`` retourne « photographe versailles » 12 et, comme le
+    fait l'API réelle quand le site ne suit pas la recherche interne,
+    un terme vide portant tous les visiteurs (312) — ce terme vide doit
+    être filtré.
     """
 
     def __init__(self) -> None:
@@ -86,7 +90,12 @@ class FauxClientGA4:
                 ]
             )
         if _dimensions == ["searchTerm"]:
-            return Reponse([Ligne("photographe versailles", "12")])
+            return Reponse(
+                [
+                    Ligne("photographe versailles", "12"),
+                    Ligne("", "312"),
+                ]
+            )
         raise AssertionError(f"Dimension inattendue : {_dimensions}")
 
 
@@ -115,7 +124,11 @@ class TestConnecteurGA4(unittest.TestCase):
         )
 
     def test_recuperer_requetes(self) -> None:
-        """Requêtes du mois : témoin « photographe versailles » 12."""
+        """Requêtes du mois : témoin « photographe versailles » 12.
+
+        Le terme vide renvoyé par l'API (site sans recherche interne
+        suivie, comportement constaté en production) est filtré.
+        """
         _requetes = self._connecteur.recuperer_requetes(
             "123456789", 2026, 11
         )
@@ -300,6 +313,30 @@ class TestPageGA4(unittest.TestCase):
         )
         self.assertEqual(_reponse.status_code, 303)
         self.assertIn("erreur=", _reponse.headers["location"])
+        self.assertEqual(self._lignes_ga(), (0, 0, 0))
+
+    def test_recuperer_id_mesure_g(self) -> None:
+        """Un ID de mesure « G-… » est refusé avec un message dédié.
+
+        L'ID de mesure du flux de données (ex. « G-X6GB9P8WHX ») est
+        souvent confondu avec le Property ID numérique : le message
+        explique la différence, et rien n'est écrit en base.
+        """
+        _reponse = self._client.post(
+            "/ga4/recuperer",
+            data={
+                "property_id": "G-X6GB9P8WHX",
+                "annee_debut": "2026",
+                "mois_debut": "1",
+                "annee_fin": "2026",
+                "mois_fin": "2",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(_reponse.status_code, 303)
+        _location = _reponse.headers["location"]
+        self.assertIn("erreur=", _location)
+        self.assertIn("ID de mesure", unquote(_location))
         self.assertEqual(self._lignes_ga(), (0, 0, 0))
 
     def test_recuperer_idempotent(self) -> None:

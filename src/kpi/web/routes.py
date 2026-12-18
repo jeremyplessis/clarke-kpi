@@ -2491,10 +2491,18 @@ class ApplicationWeb:
         )
         try:
             if not _property_id.isdigit():
+                if _property_id.upper().startswith("G-"):
+                    raise ErreurGA4(
+                        "« G-… » est l'ID de mesure du flux de données, "
+                        "pas le Property ID : saisissez le nombre "
+                        "affiché dans GA4 (Admin → Propriété → Détails "
+                        "de la propriété)."
+                    )
                 raise ErreurGA4(
                     "Identifiant de propriété GA4 manquant ou non "
-                    "numérique : saisissez le « Property ID » affiché "
-                    "dans GA4 (Admin → Propriété)."
+                    "numérique : saisissez le « Property ID », le "
+                    "nombre affiché dans GA4 (Admin → Propriété → "
+                    "Détails de la propriété)."
                 )
             try:
                 _annees_mois = [
