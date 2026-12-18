@@ -121,7 +121,8 @@ L'écran d'un dossier récapitule tout ce qui concerne la demande :
 - la **personne** (nom, téléphone, email) et son **type** (prospect ou
   client, affiché comme dans la liste en étiquette colorée 🟢 / 🟡, à côté
   de l'étiquette « État »), la **prestation** et l'**état** du dossier
-  (Demande, RDV, Devis, Paiement… ou Refus, Confirmation, Ghost) ;
+  (la dernière action du contact : Demande, Réponse, RDV… ou le motif de
+  fermeture : Refus, Confirmation, Ghost) ;
 - la **liste de ses événements**, du premier au dernier : **un clic
   n'importe où sur la ligne** d'un événement ouvre sa correction (la
   ligne est surlignée au survol pour le signaler), et l'**icône 🗑️** en
@@ -300,6 +301,10 @@ seulement quand tout tient sur une seule page.
 Chaque carte affiche le nom de la personne, la prestation (nom et détail),
 l'état du dossier, et le **type de la personne sous forme d'étiquette
 colorée** :
+
+- l'**état** du dossier est la dernière **Action du contact** enregistrée
+  (Demande, Réponse, Relance, RDV…), ou le motif de fermeture pour un
+  dossier clos (Refus, Confirmation, Ghost) ;
 
 - 🟢 étiquette **verte** = **client** ;
 - 🟡 étiquette **jaune** = **prospect** (à transformer !) ;

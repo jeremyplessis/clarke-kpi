@@ -1507,9 +1507,6 @@ class DossierRepository:
             "DELETE FROM dossier WHERE id = ?", (_identifiant,)
         )
 
-    #: Actions publiques qui marquent l'état d'un dossier ouvert (R7).
-    ACTIONS_MARQUANTES = ("Réservation", "RDV", "Devis", "Paiement")
-
     #: Actions publiques qui ouvrent un dossier (règle D2, reprise par
     #: le rattachement rétroactif R1-R7).
     ACTIONS_OUVERTURE = ("Demande", "Réservation")
@@ -1517,10 +1514,10 @@ class DossierRepository:
     def etat_affichage(self, _dossier_id: int) -> str:
         """État lisible d'un dossier, déduit de ses événements.
 
-        Dossier fermé → motif de fermeture ; dossier ouvert → dernier
-        événement marquant (Réservation, RDV, Devis, Paiement) dans
-        l'ordre de saisie, sinon « Demande » (premier événement
-        obligatoire de tout dossier).
+        Dossier fermé → motif de fermeture ; dossier ouvert → dernière
+        « Action du contact » portée par ses événements (hors « - », sans
+        action) dans l'ordre de saisie, sinon « Demande » (premier
+        événement obligatoire de tout dossier).
         """
         _dossier = self.obtenir(_dossier_id)
         if _dossier is None:
@@ -1548,21 +1545,20 @@ class DossierRepository:
             return "Refus"
         if _ligne:
             return "Confirmation"
-        _curseur = self._base.connexion.execute(
+        _ligne = self._base.connexion.execute(
             """
             SELECT ap.nom AS action
             FROM suivi_activite s
             JOIN action_contact ap
                 ON ap.id = s.action_public_id
             WHERE s.dossier_id = ?
+              AND ap.nom <> '-'
             ORDER BY s.ordre_saisie DESC
+            LIMIT 1
             """,
             (_dossier_id,),
-        ).fetchall()
-        for _evenement in _curseur:
-            if _evenement["action"] in self.ACTIONS_MARQUANTES:
-                return _evenement["action"]
-        return "Demande"
+        ).fetchone()
+        return _ligne["action"] if _ligne else "Demande"
 
     def date_dernier_evenement(self, _dossier_id: int) -> str | None:
         """Date ISO du dernier événement du dossier (max de saisie/date)."""

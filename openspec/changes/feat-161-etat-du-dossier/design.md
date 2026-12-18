@@ -58,13 +58,17 @@ signale l'absence d'action du contact.
    importées peuvent déroger ; le repli garantit un état lisible en toutes
    circonstances.
 
-4. **Exclusion de « - » par identité et par nom** : le référentiel étant
-   éditable, « - » peut être renommé ; la migration historique garantit
-   l'identité `action_non_definie` (catalogue obligatoire). La requête
-   exclut donc l'événement dont l'action du contact est absente (`NULL`) ou
-   porte l'identité sans action, plutôt qu'une comparaison de nom fragile.
-   À l'implémentation, réutiliser le mécanisme du catalogue obligatoire
-   (`action_non_definie`) déjà présent dans `src/kpi/bdd/obligatoires.py`.
+4. **Exclusion de « - » par nom, « pas d'action » par jointure** : la
+   valeur « - » est une simple entrée du référentiel éditable
+   (`action_contact`), sans identité obligatoire protégée ; le code la
+   compare déjà par son nom ailleurs (`ACTIONS_SANS_REPONSE` dans
+   `src/kpi/kpi/indicateurs.py`). La requête exclut donc les événements
+   dont l'action du contact se nomme « - » (`ap.nom <> '-'`), et
+   l'absence d'action (`action_public_id` NULL) l'est par jointure
+   interne (`JOIN action_contact`). *Alternative rejetée* : exclusion par
+   identité de catalogue obligatoire — aucune identité `action_non_definie`
+   n'existe pour le « - » actuel (c'est un rôle de migration historique,
+   `ANCIEN_ROLE_ACTION`).
 
 ## Risks / Trade-offs
 

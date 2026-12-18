@@ -314,8 +314,9 @@ stateDiagram-v2
   le contact ne répond plus.
 - **Réouverture** : l'ajout d'un événement à un dossier fermé efface sa
   fermeture (`DossierRepository.rouvrir_si_ferme()`).
-- **État affiché** : motif de fermeture si fermé, sinon dernier événement
-  marquant (Réservation, RDV, Devis, Paiement), sinon « Demande »
+- **État affiché** : motif de fermeture si fermé, sinon la dernière
+  « Action du contact » portée par les événements du dossier (hors « - »,
+  sans action), sinon « Demande »
   (`DossierRepository.etat_affichage()`, avec repli par événement pour
   les dossiers hérités sans colonnes).
 
