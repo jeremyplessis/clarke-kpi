@@ -7,7 +7,7 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
-## 🚧 **À venir**
+## 🎉 **1.2.2** *(19 décembre 2026)*
 
 ### ✨ Nouvelles fonctionnalités
 
