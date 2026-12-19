@@ -23,7 +23,7 @@ donner suite à une demande du mois précédent, et le taux est borné à 0.
 from collections import defaultdict
 from typing import ClassVar, NamedTuple, Sequence
 
-from kpi.suivi import EvenementSuivi
+from clarke_kpi.suivi import EvenementSuivi
 
 #: Actions du public comptées comme une demande (une réservation en ligne
 #: est une demande directe, règle confirmée par l'analyse du classeur).

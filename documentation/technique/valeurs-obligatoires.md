@@ -7,7 +7,7 @@ impossibles à retirer.
 
 ## 📇 Le catalogue
 
-Il est défini une seule fois, dans `src/kpi/bdd/obligatoires.py`
+Il est défini une seule fois, dans `src/clarke_kpi/bdd/obligatoires.py`
 (`VALEURS_OBLIGATOIRES`), sous la forme `(table, rôle, nom, détail)` :
 
 | Table | Rôle | Valeur |

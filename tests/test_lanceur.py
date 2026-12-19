@@ -1,6 +1,6 @@
-"""Tests du lanceur macOS KPI.command (uv + mise à jour automatique).
+"""Tests du lanceur macOS Clarke-KPI.command (uv + mise à jour automatique).
 
-Chaque test exécute le vrai script ``KPI.command`` via subprocess dans un
+Chaque test exécute le vrai script ``Clarke-KPI.command`` via subprocess dans un
 clone git temporaire ayant un remote local (dépôt bare), avec un faux
 binaire ``uv`` (journalisant ses appels, mode échec activable) et un faux
 ``curl`` simulant l'installateur officiel. Le vrai dépôt du projet, le vrai
@@ -15,12 +15,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-#: Racine du projet (là où se trouve le vrai KPI.command).
+#: Racine du projet (là où se trouve le vrai Clarke-KPI.command).
 RACINE_PROJET = Path(__file__).resolve().parents[1]
 
 #: Contenu du faux uv : journalise ses arguments dans $KPI_TEST_LOG,
 #: échoue si $KPI_TEST_UV_ECHEC est positionné, et simule « uv sync » en
-#: recréant un .venv/bin/kpi fonctionnel (copie du faux kpi).
+#: recréant un .venv/bin/clarke-kpi fonctionnel (copie du faux clarke-kpi).
 FAUX_UV = (
     '#!/bin/bash\n'
     'echo "uv $*" >> "$KPI_TEST_LOG"\n'
@@ -29,8 +29,8 @@ FAUX_UV = (
     'fi\n'
     'if [ "$1" = "sync" ]; then\n'
     '    mkdir -p .venv/bin\n'
-    '    cp "$KPI_TEST_FAUX_KPI" .venv/bin/kpi\n'
-    '    chmod +x .venv/bin/kpi\n'
+    '    cp "$KPI_TEST_FAUX_KPI" .venv/bin/clarke-kpi\n'
+    '    chmod +x .venv/bin/clarke-kpi\n'
     'fi\n'
     'exit 0\n'
 )
@@ -50,13 +50,13 @@ FAUX_CURL = (
     'exit 0\n'
 )
 
-#: Contenu du faux kpi : journalise son dossier de travail et ses arguments
+#: Contenu Du faux clarke-kpi : journalise son dossier de travail et ses arguments
 #: dans $KPI_TEST_LOG (le dossier prouve le lancement depuis le bon chemin).
-FAUX_KPI = '#!/bin/bash\necho "kpi $(pwd) $*" >> "$KPI_TEST_LOG"\n'
+FAUX_KPI = '#!/bin/bash\necho "clarke-kpi $(pwd) $*" >> "$KPI_TEST_LOG"\n'
 
 
 class TestLanceurCommand(unittest.TestCase):
-    """Exécute KPI.command dans un clone git temporaire isolé."""
+    """Exécute Clarke-KPI.command dans un clone git temporaire isolé."""
 
     def setUp(self) -> None:
         """Construit un remote bare, un clone propre et les faux binaires."""
@@ -81,12 +81,12 @@ class TestLanceurCommand(unittest.TestCase):
         self._branche = self._git(
             ["symbolic-ref", "--short", "HEAD"], cwd=self._clone
         ).stdout.strip()
-        # Contenu initial du clone : pyproject.toml, .gitignore, KPI.command
+        # Contenu initial du clone : pyproject.toml, .gitignore, Clarke-KPI.command
         (self._clone / "pyproject.toml").write_text(
-            "[project]\nname = 'kpi'\n"
+            "[project]\nname = 'clarke-kpi'\n"
         )
         (self._clone / ".gitignore").write_text(".venv/\n")
-        shutil.copy(RACINE_PROJET / "KPI.command", self._clone / "KPI.command")
+        shutil.copy(RACINE_PROJET / "Clarke-KPI.command", self._clone / "Clarke-KPI.command")
         self._git(["add", "."], cwd=self._clone)
         self._git(["commit", "-m", "initial"], cwd=self._clone)
         self._git(["push", "-u", "origin", self._branche], cwd=self._clone)
@@ -121,7 +121,7 @@ class TestLanceurCommand(unittest.TestCase):
         avec_curl: bool = True,
         dossier: Path | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        """Exécute KPI.command dans le clone, comme un double-clic Finder.
+        """Exécute Clarke-KPI.command dans le clone, comme un double-clic Finder.
 
         :param env_supp: variables d'environnement additionnelles.
         :param avec_uv: place le faux uv sur le PATH du script.
@@ -140,8 +140,8 @@ class TestLanceurCommand(unittest.TestCase):
         elif (self._bin / "curl").exists():
             (self._bin / "curl").unlink()
         _env = dict(os.environ)
-        _env.pop("KPI_SANS_MISE_A_JOUR", None)
-        _env.pop("_KPI_MAJ_REEXEC", None)
+        _env.pop("CLARKE_KPI_SANS_MISE_A_JOUR", None)
+        _env.pop("_CLARKE_KPI_MAJ_REEXEC", None)
         _env["KPI_TEST_LOG"] = str(self._chemin_log)
         _env["KPI_TEST_FAUX_UV"] = str(self._faux_uv)
         _env["KPI_TEST_FAUX_KPI"] = str(self._faux_kpi)
@@ -150,7 +150,7 @@ class TestLanceurCommand(unittest.TestCase):
         if env_supp:
             _env.update(env_supp)
         return subprocess.run(
-            ["bash", "KPI.command"],
+            ["bash", "Clarke-KPI.command"],
             cwd=dossier or self._clone,
             env=_env,
             input="\n",  # simule la touche Entrée du read final
@@ -184,8 +184,8 @@ class TestLanceurCommand(unittest.TestCase):
         return self._chemin_log.read_text().splitlines()
 
     def _nb_kpi(self) -> int:
-        """Compte les lancements du faux kpi dans le journal."""
-        return sum(1 for _l in self._log() if _l.startswith("kpi"))
+        """Compte les lancements du faux clarke-kpi dans le journal."""
+        return sum(1 for _l in self._log() if _l.startswith("clarke-kpi"))
 
     def _head(self) -> str:
         """Retourne le message du commit HEAD du clone."""
@@ -197,9 +197,9 @@ class TestLanceurCommand(unittest.TestCase):
         """Sans .venv, uv sync est exécuté et l'application démarre."""
         _resultat = self._lancer()
         self.assertEqual(_resultat.returncode, 0, _resultat.stderr)
-        # Le faux uv sync a bien recréé .venv/bin/kpi fonctionnel
+        # Le faux uv sync a bien recréé .venv/bin/clarke-kpi fonctionnel
         self.assertTrue(
-            (self._clone / ".venv" / "bin" / "kpi").exists()
+            (self._clone / ".venv" / "bin" / "clarke-kpi").exists()
         )
         self.assertTrue(
             any(_l.startswith("uv sync") for _l in self._log())
@@ -207,7 +207,7 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(self._nb_kpi(), 1)
 
     def test_lancements_repetes_un_seul_kpi(self) -> None:
-        """Lancements successifs : uv sync rejoué, un seul kpi à la fois."""
+        """Lancements successifs : uv sync rejoué, un seul clarke-kpi à la fois."""
         self._lancer()
         self._chemin_log.unlink()
         _resultat = self._lancer()
@@ -233,7 +233,7 @@ class TestLanceurCommand(unittest.TestCase):
         _resultat = self._lancer(env_supp=_env, avec_uv=False)
         self.assertEqual(_resultat.returncode, 1, _resultat.stderr)
         self.assertIn("Installation de uv impossible", _resultat.stdout)
-        self.assertIn("relancement de KPI.command", _resultat.stdout)
+        self.assertIn("relancement de Clarke-KPI.command", _resultat.stdout)
         self.assertEqual(self._nb_kpi(), 0)
 
     def test_uv_installe_hors_du_path(self) -> None:
@@ -269,19 +269,19 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(self._nb_kpi(), 0)
 
     def test_deplacement_du_dossier(self) -> None:
-        """Dossier déplacé : uv sync recrée l'environnement, kpi démarre."""
+        """Dossier déplacé : uv sync recrée l'environnement, clarke-kpi démarre."""
         self._lancer()  # premier lancement depuis l'emplacement initial
         _nouveau = self._clone.parent / "projet-deplace"
         self._clone.rename(_nouveau)
-        # Simuler un venv cassé par le déplacement : .venv/bin/kpi invalide
-        (_nouveau / ".venv" / "bin" / "kpi").unlink()
+        # Simuler un venv cassé par le déplacement : .venv/bin/clarke-kpi invalide
+        (_nouveau / ".venv" / "bin" / "clarke-kpi").unlink()
         self._chemin_log.unlink()
         _resultat = self._lancer(dossier=_nouveau)
         self.assertEqual(_resultat.returncode, 0, _resultat.stderr)
         self.assertTrue(any(_l.startswith("uv sync") for _l in self._log()))
         self.assertEqual(self._nb_kpi(), 1)
         # kpi a été lancé depuis le nouvel emplacement (journal : pwd)
-        _ligne_kpi = next(_l for _l in self._log() if _l.startswith("kpi"))
+        _ligne_kpi = next(_l for _l in self._log() if _l.startswith("clarke-kpi"))
         self.assertTrue(str(_nouveau) in _ligne_kpi)
 
     def test_pull_quand_en_retard(self) -> None:
@@ -291,7 +291,7 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(_resultat.returncode, 0, _resultat.stderr)
         self.assertIn("Mise à jour du code depuis origin...", _resultat.stdout)
         self.assertEqual(self._head(), _message)
-        # Une seule exécution de kpi malgré la ré-exécution du script
+        # Une seule exécution de clarke-kpi malgré la ré-exécution du script
         self.assertEqual(self._nb_kpi(), 1)
 
     def test_repli_origin_sans_upstream(self) -> None:
@@ -303,10 +303,10 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(self._head(), _message)
 
     def test_env_desactive_mise_a_jour(self) -> None:
-        """KPI_SANS_MISE_A_JOUR=1 : ni pull, mais uv sync et kpi lancés."""
+        """CLARKE_KPI_SANS_MISE_A_JOUR=1 : ni pull, mais uv sync et clarke-kpi lancés."""
         self._avancer_remote()
         _avant = self._head()
-        _resultat = self._lancer({"KPI_SANS_MISE_A_JOUR": "1"})
+        _resultat = self._lancer({"CLARKE_KPI_SANS_MISE_A_JOUR": "1"})
         self.assertEqual(_resultat.returncode, 0, _resultat.stderr)
         self.assertEqual(self._head(), _avant)
         self.assertNotIn("Mise à jour", _resultat.stdout)
@@ -326,7 +326,7 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(self._nb_kpi(), 1)
 
     def test_pull_impossible_arbre_sale(self) -> None:
-        """Pull --ff-only refusé (arbre sale) : avertissement, kpi lancé."""
+        """Pull --ff-only refusé (arbre sale) : avertissement, clarke-kpi lancé."""
         self._avancer_remote()  # modifie README.md côté distant
         # modification locale non commitée du même fichier
         (self._clone / "README.md").write_text("modif locale\n")
@@ -338,13 +338,13 @@ class TestLanceurCommand(unittest.TestCase):
         self.assertEqual(self._nb_kpi(), 1)
 
     def test_hors_depot_git(self) -> None:
-        """Hors d'un dépôt git, le bloc git est ignoré et kpi est lancé."""
+        """Hors d'un dépôt git, le bloc git est ignoré et clarke-kpi est lancé."""
         _dossier = tempfile.TemporaryDirectory()
         self.addCleanup(_dossier.cleanup)
         _racine = Path(_dossier.name)
-        shutil.copy(RACINE_PROJET / "KPI.command", _racine / "KPI.command")
+        shutil.copy(RACINE_PROJET / "Clarke-KPI.command", _racine / "Clarke-KPI.command")
         (_racine / "pyproject.toml").write_text(
-            "[project]\nname = 'kpi'\n"
+            "[project]\nname = 'clarke-kpi'\n"
         )
         _bin = _racine / "bin"
         _bin.mkdir()
@@ -356,7 +356,7 @@ class TestLanceurCommand(unittest.TestCase):
         _env["HOME"] = str(self._maison)
         _env["PATH"] = f"{_bin}:/usr/bin:/bin"
         _resultat = subprocess.run(
-            ["bash", "KPI.command"],
+            ["bash", "Clarke-KPI.command"],
             cwd=_racine,
             env=_env,
             input="\n",  # simule la touche Entrée du read final

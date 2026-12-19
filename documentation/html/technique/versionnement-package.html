@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🏷️ Versionnement du package kpi</title>
+<title>🏷️ Versionnement du package clarke-kpi</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,8 +130,8 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>🏷️ Versionnement du package kpi</h1>
-<p>Ce document décrit comment le numéro de version du package <code>kpi</code> est
+<h1>🏷️ Versionnement du package clarke-kpi</h1>
+<p>Ce document décrit comment le numéro de version du package <code>clarke-kpi</code> est
 déterminé, du tag git jusqu'à l'affichage dans l'interface utilisateur.
 Retour à l'<a href="README.html">index technique</a>.</p>
 <h2>🧭 Vue d'ensemble</h2>
@@ -142,7 +142,7 @@ le tag — alimente deux consommateurs : les métadonnées du package
 (visibles par <code>pip</code>/<code>uv</code>) et l'affichage dans l'UI.</p>
 <pre class="mermaid">flowchart LR
     A[&quot;🏷️ Tag git&lt;br/&gt;(v1.2.3)&quot;] --&gt; B[&quot;⚙️ setuptools-scm&lt;br/&gt;[tool.setuptools_scm]&lt;br/&gt;(pyproject.toml)&quot;]
-    B --&gt; C[&quot;📦 Métadonnées du package&lt;br/&gt;(pip show kpi,&lt;br/&gt;uv pip list)&quot;]
+    B --&gt; C[&quot;📦 Métadonnées du package&lt;br/&gt;(pip show clarke-kpi,&lt;br/&gt;uv pip list)&quot;]
     B -.-&gt; D[&quot;💻 kpi.__version__&lt;br/&gt;(clone git : scm)&quot;]
     C -.-&gt; D
     D --&gt; E[&quot;🖥️ Interface utilisateur&lt;br/&gt;(v{{ version }})&quot;]
@@ -154,7 +154,7 @@ le tag — alimente deux consommateurs : les métadonnées du package
 ignorée</strong> : comme la version est déclarée <code>dynamic = ["version"]</code>
 dans le <code>[project]</code>, setuptools retombe alors sur <code>0.0.0</code> dans les
 métadonnées, alors que l'UI continue d'afficher la vraie version.</p>
-<p>C'est exactement le bug de la demande 82 : <code>pip show kpi</code> rapportait
+<p>C'est exactement le bug de la demande 82 : <code>pip show clarke-kpi</code> rapportait
 <code>0.0.0</code> alors que l'interface affichait <code>1.0.0.post23</code>.</p>
 <h2>📐 Schémas de version</h2>
 <p>La section <code>[tool.setuptools_scm]</code> du <code>pyproject.toml</code> fixe deux
@@ -188,7 +188,7 @@ v1.0.0-23-gc1ee72b     → 1.0.0.post23
 idem + fichiers modifiés→ 1.0.0.post23+dirty
 </code></pre>
 <h2>🔎 Résolution de <code>kpi.__version__</code> à l'exécution</h2>
-<p><code>src/kpi/__init__.py</code> résout la version par une chaîne de trois
+<p><code>src/clarke_kpi/__init__.py</code> résout la version par une chaîne de trois
 tentatives, dans cet ordre :</p>
 <ol>
 <li><strong><code>setuptools_scm.get_version()</code></strong> — contexte de développement
@@ -226,13 +226,13 @@ uv build --wheel -o /tmp &amp;&amp; ls /tmp/kpi-*.whl
 # Version rapportée après installation
 uv pip install -e .
 uv pip list | grep kpi
-pip show kpi
+pip show clarke-kpi
 </code></pre>
 <h2>🔗 Lectures croisées</h2>
 <ul>
 <li>Le workflow de publication d'une version (tag <code>vX.Y.Z</code>) est décrit
   dans la skill <code>publier-version</code> et le <a href="../changelog.html">CHANGELOG</a>.</li>
-<li>Le lanceur <code>KPI.command</code> met à jour le dépôt puis resynchronise
+<li>Le lanceur <code>Clarke-KPI.command</code> met à jour le dépôt puis resynchronise
   l'environnement : voir <a href="lancement-application.html">lancement-application</a>.</li>
 </ul>
 </main>

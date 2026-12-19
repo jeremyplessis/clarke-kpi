@@ -13,7 +13,6 @@ dist/
 *.sqlite3
 *.sqlite3-journal
 *.sqlite3.sauvegarde-*
-kpi.sqlite3
 
 # Classeur de données réelles (contient des noms de clients)
 KPI.xlsx

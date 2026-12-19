@@ -18,12 +18,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402 - chemin ajusté
 
-from kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté
-from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté
+from clarke_kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté
+from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté
     GoogleAnalyticsRepository,
 )
-from kpi.ga4 import ConnecteurGA4, ErreurGA4  # noqa: E402 - chemin ajusté
-from kpi.web.routes import ApplicationWeb  # noqa: E402 - chemin ajusté
+from clarke_kpi.ga4 import ConnecteurGA4, ErreurGA4  # noqa: E402 - chemin ajusté
+from clarke_kpi.web.routes import ApplicationWeb  # noqa: E402 - chemin ajusté
 
 
 class Valeur:
@@ -209,7 +209,7 @@ class TestPageGA4(unittest.TestCase):
     def _relever(self, _nb_mois: int):
         """POST de récupération avec le connecteur mocké."""
         with patch(
-            "kpi.ga4.recuperer_periode",
+            "clarke_kpi.ga4.recuperer_periode",
             return_value=self._rapport_temoins(_nb_mois),
         ) as _mock:
             _reponse = self._client.post(
@@ -280,7 +280,7 @@ class TestPageGA4(unittest.TestCase):
     def test_recuperer_sans_cle(self) -> None:
         """Clé absente : message clair, rien n'est écrit en base."""
         with patch(
-            "kpi.ga4.recuperer_periode",
+            "clarke_kpi.ga4.recuperer_periode",
             side_effect=ErreurGA4("Clé du compte de service introuvable."),
         ):
             _reponse = self._client.post(

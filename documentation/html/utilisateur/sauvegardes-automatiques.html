@@ -132,7 +132,7 @@ img {
 <main class="contenu">
 <h1>💾 Guide : les sauvegardes automatiques de la base</h1>
 <p>Ce guide explique les fichiers de sauvegarde qui peuvent apparaître à
-côté de votre base <code>kpi.sqlite3</code>, et comment revenir en arrière si une
+côté de votre base <code>clarke-kpi.sqlite3</code>, et comment revenir en arrière si une
 mise à jour de l'application modifiait vos données de façon inattendue.
 Il ne suppose aucune connaissance technique.</p>
 <h2>🤖 Pourquoi des sauvegardes apparaissent</h2>
@@ -144,9 +144,9 @@ mais <strong>avant</strong> chacune d'elles, l'application prend une photo de vo
 base : une copie complète, datée et heure, posée juste à côté.</p>
 <p>Concrètement, vous pouvez voir apparaître des fichiers nommés ainsi
 dans le dossier du projet :</p>
-<pre><code>kpi.sqlite3                              ← votre base (l'originale)
-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
-kpi.sqlite3.sauvegarde-2026-11-28T09-12-03
+<pre><code>clarke-kpi.sqlite3                              ← votre base (l'originale)
+clarke-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
+clarke-kpi.sqlite3.sauvegarde-2026-11-28T09-12-03
 ...
 </code></pre>
 <p>Le nom se lit comme une date et une heure : la sauvegarde ci-dessus a
@@ -164,7 +164,7 @@ kpi.sqlite3.sauvegarde-2026-11-28T09-12-03
   aucune : les fichiers n'apparaissent qu'aux moments où l'application
   modernise votre base.</li>
 <li>Vous pouvez les reconnaître sans risque d'erreur : leur nom commence
-  toujours par celui de votre base (<code>kpi.sqlite3</code>), suivi de
+  toujours par celui de votre base (<code>clarke-kpi.sqlite3</code>), suivi de
   <code>.sauvegarde-</code> et de la date.</li>
 </ul>
 <h2>↩️ Revenir en arrière (restauration)</h2>
@@ -173,8 +173,8 @@ l'actuelle par la sauvegarde choisie. À faire <strong>application fermée</stro
 <ol>
 <li><strong>Fermez l'application</strong> (fermez la fenêtre du Terminal).</li>
 <li>Dans le dossier du projet, renommez votre base actuelle pour la
-   mettre de côté, par exemple <code>kpi.sqlite3.abîmee</code>.</li>
-<li>Copiez la sauvegarde choisie et nommez la copie <code>kpi.sqlite3</code>
+   mettre de côté, par exemple <code>clarke-kpi.sqlite3.abîmee</code>.</li>
+<li>Copiez la sauvegarde choisie et nommez la copie <code>clarke-kpi.sqlite3</code>
    (exactement ce nom, sans la partie <code>.sauvegarde-…</code>).</li>
 <li>Relancez l'application : elle démarre sur l'état de la sauvegarde
    et rejoue ses vérifications habituelles sans rien perdre.</li>
@@ -182,7 +182,7 @@ l'actuelle par la sauvegarde choisie. À faire <strong>application fermée</stro
 <blockquote>
 <p><strong>Exemple concret</strong> : après une mise à jour, vous constatez que des
 événements ont été rattachés au mauvais dossier. Fermez
-l'application, remplacez <code>kpi.sqlite3</code> par la sauvegarde datée juste
+l'application, remplacez <code>clarke-kpi.sqlite3</code> par la sauvegarde datée juste
 avant la mise à jour, relancez : tout est revenu comme avant.</p>
 </blockquote>
 <h2>🧹 Faut-il les supprimer soi-même ?</h2>

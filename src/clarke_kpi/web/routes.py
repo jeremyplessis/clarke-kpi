@@ -22,10 +22,10 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from kpi import __version__
-from kpi import ga4
-from kpi.bdd.connexion import BaseDonnees
-from kpi.bdd.modeles import (
+from clarke_kpi import __version__
+from clarke_kpi import ga4
+from clarke_kpi.bdd.connexion import NOM_BASE_PAR_DEFAUT, BaseDonnees
+from clarke_kpi.bdd.modeles import (
     DETAIL_NON_DEFINI,
     SEPARATEUR_COUPLE,
     DossierRepository,
@@ -39,12 +39,12 @@ from kpi.bdd.modeles import (
     libelle_couple,
     normaliser_detail,
 )
-from kpi.ga4 import ErreurGA4
-from kpi.kpi.indicateurs import (
+from clarke_kpi.ga4 import ErreurGA4
+from clarke_kpi.kpi.indicateurs import (
     REGISTRE_INDICATEURS,
     TauxGhosting,
 )
-from kpi.suivi import EvenementSuivi
+from clarke_kpi.suivi import EvenementSuivi
 
 #: Routes locales des pages HTML servies par l'application (115) :
 #: CHANGELOG et table des matières du volet utilisateur, générées par
@@ -231,7 +231,9 @@ class ApplicationWeb:
         d'import (même fichier, même dossier de lancement).
     """
 
-    def __init__(self, _chemin_base: str | Path = "kpi.sqlite3") -> None:
+    def __init__(
+        self, _chemin_base: str | Path = NOM_BASE_PAR_DEFAUT
+    ) -> None:
         """Prépare le serveur, les gabarits et les routes."""
         self.chemin_base = Path(_chemin_base)
         _dossier_gabarits = Path(__file__).parent / "gabarits"
@@ -243,7 +245,7 @@ class ApplicationWeb:
         self.modeles.env.globals["version"] = __version__
         self.modeles.env.globals["url_changelog"] = URL_CHANGELOG_HTML
         self.modeles.env.globals["url_documentation"] = URL_DOCUMENTATION_HTML
-        self.application = FastAPI(title="Suivi d'activité")
+        self.application = FastAPI(title="Clarke KPI")
         _dossier_statique = Path(__file__).parent / "static"
         self.application.mount(
             "/static", StaticFiles(directory=str(_dossier_statique)), name="static"

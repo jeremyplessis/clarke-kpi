@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titre %}Suivi d'activité{% endblock %}</title>
+  <title>{% block titre %}Clarke KPI{% endblock %}</title>
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -420,7 +420,7 @@
 <body>
   <div class="conteneur">
     <header class="entete">
-      <h1><img class="pictogramme" src="/static/favicon.png" alt="" aria-hidden="true">Suivi d'activité{% if version %} <span style="font-size: 0.8em; color: var(--encre-doux);">(v{{ version }} - <a href="{{ url_changelog }}" target="_blank" rel="noopener" style="color: inherit;">changements</a> · <a href="{{ url_documentation }}" target="_blank" rel="noopener" style="color: inherit;">documentation</a>)</span>{% endif %}</h1>
+      <h1><img class="pictogramme" src="/static/favicon.png" alt="" aria-hidden="true">Clarke KPI{% if version %} <span style="font-size: 0.8em; color: var(--encre-doux);">(v{{ version }} - <a href="{{ url_changelog }}" target="_blank" rel="noopener" style="color: inherit;">changements</a> · <a href="{{ url_documentation }}" target="_blank" rel="noopener" style="color: inherit;">documentation</a>)</span>{% endif %}</h1>
       <span class="sous-titre">saisie des contacts et prospects</span>
       <nav>
         {# Onglet actif : la page courante définit la variable onglet_actif

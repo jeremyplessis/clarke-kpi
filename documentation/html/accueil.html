@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kpi</title>
+<title>clarke-kpi</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,7 +130,7 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>kpi</h1>
+<h1>clarke-kpi</h1>
 <p>Outil de saisie d'activité et de restitution des KPI, destiné aux
 entrepreneurs individuels (en cours de développement : voir
 <code>documentation/technique/architecture.md</code>).</p>
@@ -172,13 +172,19 @@ entrepreneurs individuels (en cours de développement : voir
 </tbody>
 </table>
 <h2>Mise en route</h2>
-<p>Le lancement se fait par le script <code>KPI.command</code> (double-clic), qui utilise
+<p>Le lancement se fait par le script <code>Clarke-KPI.command</code> (double-clic), qui utilise
 <a href="https://docs.astral.sh/uv/">uv</a> : uv est installé automatiquement s'il est
 absent de la machine, et l'environnement virtuel <code>.venv</code> est créé, mis à jour
 ou réparé à chaque lancement (le dossier du projet peut être déplacé sans
 casser le lancement).</p>
+<blockquote>
+<p><strong>💡 Note</strong> : l'application s'appelle désormais <strong>clarke-kpi</strong>. La base
+par défaut est <code>clarke-kpi.sqlite3</code> : au premier lancement suivant la
+mise à jour, l'ancienne base <code>kpi.sqlite3</code> est renommée automatiquement,
+sans perte de données.</p>
+</blockquote>
 <pre><code class="language-bash"># 1. lancer l'application (uv et .venv sont préparés automatiquement)
-./KPI.command
+./Clarke-KPI.command
 
 # 2. importer les données du classeur d'origine
 .venv/bin/python -m outils.import_initial chemin/vers/KPI.xlsx [chemin/base.sqlite3]

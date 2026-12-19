@@ -19,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402 - chemin ajusté pour les tests
 
-from kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté pour les tests
-from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
     DossierRepository,
     ParametreRepository,
     PersonneRepository,
@@ -28,8 +28,8 @@ from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
     SuiviRepository,
     ValeurObligatoireError,
 )
-from kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
-from kpi.web.routes import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.web.routes import (  # noqa: E402 - chemin ajusté pour les tests
     ApplicationWeb,
     _bornes_annees_mois,
 )
@@ -2765,7 +2765,7 @@ class TestLienDocumentation(unittest.TestCase):
             _html = _env.get_template("base.html").render()
         finally:
             _env.globals["version"] = _version
-        self.assertIn("Suivi d'activité", _html)
+        self.assertIn("Clarke KPI", _html)
         self.assertNotIn("changements", _html)
         self.assertNotIn("documentation", _html)
 

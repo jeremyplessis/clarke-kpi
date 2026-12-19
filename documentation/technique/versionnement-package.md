@@ -1,6 +1,6 @@
-# 🏷️ Versionnement du package kpi
+# 🏷️ Versionnement du package clarke-kpi
 
-Ce document décrit comment le numéro de version du package `kpi` est
+Ce document décrit comment le numéro de version du package `clarke-kpi` est
 déterminé, du tag git jusqu'à l'affichage dans l'interface utilisateur.
 Retour à l'[index technique](README.md).
 
@@ -15,7 +15,7 @@ le tag — alimente deux consommateurs : les métadonnées du package
 ```mermaid
 flowchart LR
     A["🏷️ Tag git<br/>(v1.2.3)"] --> B["⚙️ setuptools-scm<br/>[tool.setuptools_scm]<br/>(pyproject.toml)"]
-    B --> C["📦 Métadonnées du package<br/>(pip show kpi,<br/>uv pip list)"]
+    B --> C["📦 Métadonnées du package<br/>(pip show clarke-kpi,<br/>uv pip list)"]
     B -.-> D["💻 kpi.__version__<br/>(clone git : scm)"]
     C -.-> D
     D --> E["🖥️ Interface utilisateur<br/>(v{{ version }})"]
@@ -30,7 +30,7 @@ ignorée** : comme la version est déclarée `dynamic = ["version"]`
 dans le `[project]`, setuptools retombe alors sur `0.0.0` dans les
 métadonnées, alors que l'UI continue d'afficher la vraie version.
 
-C'est exactement le bug de la demande 82 : `pip show kpi` rapportait
+C'est exactement le bug de la demande 82 : `pip show clarke-kpi` rapportait
 `0.0.0` alors que l'interface affichait `1.0.0.post23`.
 
 ## 📐 Schémas de version
@@ -55,7 +55,7 @@ idem + fichiers modifiés→ 1.0.0.post23+dirty
 
 ## 🔎 Résolution de `kpi.__version__` à l'exécution
 
-`src/kpi/__init__.py` résout la version par une chaîne de trois
+`src/clarke_kpi/__init__.py` résout la version par une chaîne de trois
 tentatives, dans cet ordre :
 
 1. **`setuptools_scm.get_version()`** — contexte de développement
@@ -97,12 +97,12 @@ uv build --wheel -o /tmp && ls /tmp/kpi-*.whl
 # Version rapportée après installation
 uv pip install -e .
 uv pip list | grep kpi
-pip show kpi
+pip show clarke-kpi
 ```
 
 ## 🔗 Lectures croisées
 
 - Le workflow de publication d'une version (tag `vX.Y.Z`) est décrit
   dans la skill `publier-version` et le [CHANGELOG](../../CHANGELOG.md).
-- Le lanceur `KPI.command` met à jour le dépôt puis resynchronise
+- Le lanceur `Clarke-KPI.command` met à jour le dépôt puis resynchronise
   l'environnement : voir [lancement-application](lancement-application.md).

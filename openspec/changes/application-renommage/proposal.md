@@ -29,6 +29,9 @@ nom pour rester cohérents (documentation, interface, `pip show`, scripts).
   est absent et `kpi.sqlite3` présent, l'application renomme
   automatiquement l'ancien fichier (données réelles conservées, aucun
   doublon créé).
+- Libellés de l'interface : « Suivi d'activité » → « Clarke KPI » (titre
+  navigateur, en-tête commun des pages, titre FastAPI) ; les sous-titres
+  de page deviennent « Clarke KPI — <page> ».
 - Mise à jour des tests (`tests/test_lanceur.py` en particulier, qui
   exécute le vrai script), des outils (`import_initial`,
   `rattacher_dossiers`), de `.gitignore`, du README et de

@@ -61,7 +61,7 @@ projet, avec Python 3.13 ou plus récent :
 python3 -m outils.import_initial chemin/vers/KPI.xlsx [chemin/base.sqlite3]
 ```
 
-Si le chemin de la base n'est pas précisé, le fichier `kpi.sqlite3` est
+Si le chemin de la base n'est pas précisé, le fichier `clarke-kpi.sqlite3` est
 créé (ou complété) dans le dossier courant.
 
 L'import affiche un bilan : nombre de référentiels et de personnes créés,
@@ -97,7 +97,7 @@ Six fichiers de tests couvrent l'application :
   protection contre les doublons ;
 - `test_web.py` : écran de saisie et gestion des listes ;
 - `test_kpi_web.py` : écran de consultation des KPI ;
-- `test_lanceur.py` : script de lancement `KPI.command`.
+- `test_lanceur.py` : script de lancement `Clarke-KPI.command`.
 
 Les tests n'utilisent que des données anonymes : aucune donnée réelle de
 clientèle n'est versionnée dans le dépôt.

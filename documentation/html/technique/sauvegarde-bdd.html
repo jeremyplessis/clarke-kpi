@@ -132,7 +132,7 @@ img {
 <main class="contenu">
 <h1>💾 Sauvegardes horodatées de la base</h1>
 <p>Ce document décrit le mécanisme de sauvegarde automatique du fichier
-SQLite (<code>kpi.sqlite3</code>) mis en place par la demande 110 : <strong>avant</strong> toute
+SQLite (<code>clarke-kpi.sqlite3</code>) mis en place par la demande 110 : <strong>avant</strong> toute
 modification effective du schéma ou toute correction automatique de
 données, une copie horodatée de l'état antérieur est créée à côté de la
 base, et seules les <strong>7 copies les plus récentes</strong> sont conservées.</p>
@@ -201,7 +201,7 @@ les <strong>mêmes conditions</strong> que les migrations, sans jamais écrire :
 </table>
 <p>Les colonnes et index détectés proviennent des constantes
 <code>MIGRATIONS_COLONNES</code> et <code>MIGRATIONS_INDEX</code> de
-<code>src/kpi/bdd/connexion.py</code> : <strong>toute future migration ajoute sa
+<code>src/clarke_kpi/bdd/connexion.py</code> : <strong>toute future migration ajoute sa
 condition au même endroit</strong>, la détection reste synchronisée. La passe
 de données 98 n'est détectée que par ses anciennes colonnes
 (<code>statut_contact_id</code> / <code>detail_prestation_id</code> sur <code>suivi_activite</code>) :
@@ -230,7 +230,7 @@ déclenchement possible à nouveau.</p>
 <p>Les passes de correction de données (<code>ApplicationWeb._rattacher_orphelins</code>
 et <code>_reprendre_cycle_vie</code>) ne modifient la base que si elles ont des
 cibles. Chacune dispose d'un <strong>comptage sans écriture</strong> dans
-<code>DossierRepository</code> (<code>src/kpi/bdd/modeles.py</code>) :</p>
+<code>DossierRepository</code> (<code>src/clarke_kpi/bdd/modeles.py</code>) :</p>
 <ul>
 <li><code>compter_orphelins()</code> : événements avec <code>dossier_id</code> NULL ;</li>
 <li><code>compter_reprises_cycle_vie()</code> : dossiers aboutissants encore ouverts</li>
@@ -243,14 +243,14 @@ passes elles-mêmes.</p>
 <h2>🗂️ Nom des fichiers et rotation</h2>
 <p>La sauvegarde (<code>BaseDonnees.sauvegarder()</code>) crée, dans le <strong>même
 dossier</strong> que la base :</p>
-<pre><code>kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
+<pre><code>clarke-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
 </code></pre>
 <ul>
 <li>l'horodatage ISO tronqué (<code>AAAA-MM-JJTHH-MM-SS</code>, heure locale) rend
   l'ordre lexicographique des noms identique à l'ordre chronologique,
   ce que la rotation exploite directement (tri des noms) ;</li>
 <li>la copie est <strong>atomique</strong> : écriture vers un nom temporaire
-  (<code>kpi.sqlite3.sauvegarde-tmp</code>) puis <code>os.replace</code> vers le nom final —
+  (<code>clarke-kpi.sqlite3.sauvegarde-tmp</code>) puis <code>os.replace</code> vers le nom final —
   une sauvegarde visible est donc toujours complète ;</li>
 <li>deux sauvegardes dans la même seconde reçoivent un numéro de suite
   (<code>…-1</code>, <code>…-2</code>).</li>
@@ -284,8 +284,8 @@ actif ne peut jamais correspondre au motif (suffixe <code>.sauvegarde-</code>).<
 restauration est un simple remplacement de fichier, application
 fermée :</p>
 <pre><code class="language-bash"># 1. Fermer l'application, puis :
-mv kpi.sqlite3 kpi.sqlite3.abîmee
-cp kpi.sqlite3.sauvegarde-2026-12-07T15-30-45 kpi.sqlite3
+mv clarke-kpi.sqlite3 clarke-kpi.sqlite3.abîmee
+cp clarke-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45 clarke-kpi.sqlite3
 # 2. Relancer l'application : les passes idempotentes se rejouent
 #    sans rien perdre de l'état restauré.
 </code></pre>

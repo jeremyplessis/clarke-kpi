@@ -7,12 +7,12 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
-from kpi.bdd.connexion import BaseDonnees
-from kpi.bdd.modeles import (
+from clarke_kpi.bdd.connexion import BaseDonnees
+from clarke_kpi.bdd.modeles import (
     ReferentielRepository,
     SuiviRepository,
 )
-from kpi.web.routes import ApplicationWeb
+from clarke_kpi.web.routes import ApplicationWeb
 
 
 class TestEcranKPI(unittest.TestCase):
@@ -67,7 +67,7 @@ class TestEcranKPI(unittest.TestCase):
             # Statuts stockés (98) : les trois personnes du jeu de
             # données sont prospects (l'indicateur NbProspects lit le
             # statut stocké, un statut absent ne vaut plus prospect).
-            from kpi.bdd.modeles import PersonneRepository as _PR
+            from clarke_kpi.bdd.modeles import PersonneRepository as _PR
             _personnes = _PR(_base)
             for _nom, _statut in (
                 ("Alice Dupont", "prospect"),
@@ -344,7 +344,7 @@ def _evenement(
     _commentaire: str | None,
 ):
     """Fabrique un événement de test."""
-    from kpi.suivi import EvenementSuivi
+    from clarke_kpi.suivi import EvenementSuivi
     return EvenementSuivi(
         date=_date,
         personne=_personne,

@@ -16,17 +16,17 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kpi.bdd.connexion import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.connexion import (  # noqa: E402 - chemin ajusté pour les tests
     BaseDonnees,
     MAX_SAUVEGARDES,
 )
-from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
     DossierRepository,
     PersonneRepository,
     SuiviRepository,
 )
-from kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
-from kpi.web.routes import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.web.routes import (  # noqa: E402 - chemin ajusté pour les tests
     ApplicationWeb,
 )
 
@@ -260,7 +260,7 @@ class TestRotation(unittest.TestCase):
         _connexion.commit()
         _connexion.close()
         with mock.patch(
-            "kpi.bdd.connexion.shutil.copy2",
+            "clarke_kpi.bdd.connexion.shutil.copy2",
             side_effect=OSError("disque plein"),
         ):
             with self.assertRaises(RuntimeError):

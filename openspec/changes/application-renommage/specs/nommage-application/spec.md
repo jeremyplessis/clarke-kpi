@@ -79,6 +79,26 @@ consulter désormais le fichier renommé.
 - **THEN** aucune migration automatique n'a lieu : le chemin explicite
   est utilisé tel quel
 
+### Requirement: Libellés de l'interface
+
+L'interface SHALL afficher le nom de l'application « Clarke KPI » partout
+où « Suivi d'activité » servait de titre : titre des pages dans le
+navigateur (`<title>`), en-tête commun `<h1>` de toutes les pages et titre
+de l'application FastAPI. Les sous-titres de page conservent leur suffixe
+descriptif (ex. « Clarke KPI — saisie »).
+
+#### Scenario: Titre et en-tête de la page de saisie
+
+- **WHEN** l'utilisatrice ouvre la page de saisie
+- **THEN** le titre du navigateur est « Clarke KPI — saisie »
+- **AND** l'en-tête de la page affiche « Clarke KPI » (avec la version)
+
+#### Scenario: Aucun libellé « Suivi d'activité »
+
+- **WHEN** une page quelconque de l'application est affichée
+- **THEN** aucun libellé « Suivi d'activité » n'apparaît dans le titre ou
+  l'en-tête
+
 ### Requirement: Variables d'environnement du lanceur
 
 Les variables d'environnement du lanceur SHALL porter le préfixe du nom
