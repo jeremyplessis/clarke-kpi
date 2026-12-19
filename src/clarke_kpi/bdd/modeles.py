@@ -95,6 +95,20 @@ def analyser_libelle_couple(_libelle: str) -> tuple[str, str | None]:
     return _libelle.strip(), None
 
 
+def cle_tri_alphabetique(_valeur: str) -> str:
+    """Clé de tri alphabétique insensible à la casse et aux accents.
+
+    Décompose la valeur (NFD), retire les marques combinantes (diacritiques)
+    puis passe en minuscules : « Échantillon » et « echantillon » donnent
+    la même clé, l'affichage reste inchangé.
+
+    :param _valeur: valeur d'origine.
+    """
+    return unicodedata.normalize(
+        "NFD", _valeur.casefold()
+    )
+
+
 class ValeurUtiliseeError(Exception):
     """Levée quand on tente de retirer une valeur encore utilisée.
 
@@ -216,14 +230,16 @@ class ReferentielRepository:
                 "SELECT nom, detail FROM prestation WHERE actif = 1 "
                 "ORDER BY nom, COALESCE(detail, '')"
             )
-            return [
+            _libelles = [
                 libelle_couple(_ligne["nom"], _ligne["detail"])
                 for _ligne in _curseur.fetchall()
             ]
+            return sorted(_libelles, key=cle_tri_alphabetique)
         _curseur = self._base.connexion.execute(
             f"SELECT nom FROM {_table} WHERE actif = 1 ORDER BY nom"  # noqa: S608 - table listée blanche
         )
-        return [_ligne["nom"] for _ligne in _curseur.fetchall()]
+        _valeurs = [_ligne["nom"] for _ligne in _curseur.fetchall()]
+        return sorted(_valeurs, key=cle_tri_alphabetique)
 
     def identifier_couple(
         self, _nom: str, _detail: str | None
