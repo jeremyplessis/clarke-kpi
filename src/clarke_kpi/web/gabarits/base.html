@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Clarke KPI{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Red+Hat+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="/static/chart.umd.min.js"></script>
+  <style>
+    :root {
+      /* Palette charte graphique Cécile Plessis Photographe (nov. 2026) */
+      --jaune: #ECD981;        /* 01 jaune, nuances #F1EAC9 / #F1E3A1 / #DAB941 */
+      --bleu: #C1D3CE;         /* 02 bleu, nuances #E3E8E3 / #D1DEDB / #92AFA6 */
+      --vert-clair: #D1CF95;   /* 03 vert clair, nuances #E8E6D0 / #DDDBB2 / #ABA857 */
+      --vert: #879675;         /* 04 vert, nuances #D0D3C5 / #ABB59D / #475836 */
+      --beige: #F4F2ED;        /* 05 beige, nuances #FBFBF9 / #EAE6DC */
+      --sapin: #353F38;        /* 06 sapin, nuances #B4B6B1 / #757B74 / #0B100C */
+      --sapin-fonce: #0B100C;
+      --sapin-doux: #757B74;
+      --vert-fonce: #475836;
+      --bord-clair: #D0D3C5;
+
+      --encre: var(--sapin);
+      --encre-doux: var(--sapin-doux);
+      --fond: var(--beige);
+      --carte: #FBFBF9;
+      --bord: var(--bord-clair);
+      --accent: var(--vert-fonce);
+      --accent-fonce: var(--sapin);
+      --succes-fond: #E8E6D0;
+      --succes-bord: #ABA857;
+      --succes-texte: var(--vert-fonce);
+      --erreur-fond: #EAE6DC;
+      --erreur-bord: var(--sapin-doux);
+      --erreur-texte: var(--sapin-fonce);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Red Hat Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--encre);
+      background-color: var(--fond);
+      /* Motif papier millimétré de la charte, en arrière-plan subtil */
+      background-image:
+        linear-gradient(rgba(135, 150, 117, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(135, 150, 117, .07) 1px, transparent 1px);
+      background-size: 24px 24px;
+      line-height: 1.5;
+    }
+    h1, h2 { font-family: "Fraunces", Georgia, "Times New Roman", serif; }
+    .conteneur { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    header.entete {
+      display: flex; align-items: baseline; gap: .75rem;
+      padding: .25rem 0 1.25rem; flex-wrap: wrap;
+    }
+    header.entete h1 { font-size: 1.35rem; margin: 0; letter-spacing: .01em; }
+    header.entete h1 .pictogramme {
+      width: 1.15em; height: 1.15em; vertical-align: -.18em; margin-right: .35rem;
+    }
+    header.entete .sous-titre { color: var(--encre-doux); font-size: .9rem; }
+    header.entete nav { margin-left: auto; }
+    header.entete nav a {
+      color: var(--accent); text-decoration: none; font-weight: 600;
+      margin-left: 1.25rem; font-size: .95rem;
+    }
+    header.entete nav a:hover { text-decoration: underline; }
+    header.entete nav a.actif { text-decoration: underline; }
+    .carte {
+      background: var(--carte);
+      border: 1px solid var(--bord);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(53, 63, 56, .08);
+    }
+    .bandeau {
+      border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1.25rem;
+      font-size: .95rem;
+    }
+    .bandeau-succes {
+      background: var(--succes-fond); border: 1px solid var(--succes-bord);
+      color: var(--succes-texte);
+    }
+    .bandeau-succes a { color: inherit; font-weight: 600; }
+    .bandeau-erreur {
+      background: var(--erreur-fond); border: 1px solid var(--erreur-bord);
+      color: var(--erreur-texte);
+    }
+    fieldset { border: none; padding: 0; margin: 0 0 1.5rem; }
+    legend {
+      font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
+      color: var(--accent); font-weight: 600; margin-bottom: .6rem;
+    }
+    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    label { display: block; font-size: .9rem; margin-bottom: .3rem; color: var(--encre); }
+    input, select, textarea {
+      width: 100%; padding: .5rem .65rem;
+      border: 1px solid var(--bord); border-radius: 8px;
+      font: inherit; color: var(--encre); background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent);
+    }
+    .message-erreur { color: var(--erreur-texte); font-size: .82rem; margin-top: .25rem; }
+    .champ-erreur input, .champ-erreur select {
+      border-color: var(--erreur-bord); background: var(--erreur-fond);
+    }
+    .aide { color: var(--encre-doux); font-size: .82rem; margin-top: .25rem; }
+    textarea { resize: vertical; min-height: 4.5rem; }
+    .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+    button.primaire {
+      background: var(--sapin); color: #FBFBF9; border: none;
+      border-radius: 8px; padding: .6rem 1.4rem; font: inherit; font-weight: 600;
+      cursor: pointer;
+    }
+    button.primaire:hover { background: var(--sapin-fonce); }
+    a.discret { color: var(--encre-doux); font-size: .9rem; }
+    button.discret {
+      background: none; border: none; padding: 0; font: inherit;
+      font-size: .9rem; color: var(--encre-doux); cursor: pointer;
+    }
+    button.discret:hover { text-decoration: underline; }
+    h2.section { font-size: 1.05rem; margin: 0 0 .75rem; }
+    .entete-formulaire {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: .75rem;
+    }
+    .entete-formulaire h2.section { margin-bottom: 0; }
+    .visuellement-cache {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0, 0, 0, 0); white-space: nowrap;
+    }
+    /* Barre de filtres au-dessus de la liste. */
+    .filtres {
+      display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+      margin-bottom: .9rem;
+    }
+    .filtres input { width: 8.5rem; padding: .35rem .55rem; font-size: .88rem; }
+    button.secondaire {
+      background: var(--carte); color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 8px;
+      padding: .35rem .9rem; font: inherit; font-size: .88rem;
+      font-weight: 600; cursor: pointer;
+    }
+    button.secondaire:hover { background: var(--fond); }
+    th a.tri { color: inherit; text-decoration: none; }
+    th a.tri:hover { color: var(--accent); text-decoration: underline; }
+    .fleche { font-size: .7rem; }
+    td.actions-ligne a { margin-right: .6rem; }
+    .encre-doux { color: var(--encre-doux); }
+    .bloc-liste { margin-bottom: 1.75rem; }
+    .bloc-liste h3 { font-size: .95rem; margin: 0 0 .5rem; }
+    .en-ligne { display: inline-flex; gap: .4rem; align-items: center; }
+    .en-ligne input { width: 10rem; padding: .35rem .55rem; font-size: .88rem; }
+    .ajout-liste { margin-top: .75rem; }
+    button.discret-bouton {
+      background: none; color: var(--encre-doux);
+      border: 1px solid var(--bord); border-radius: 8px;
+      padding: .35rem .9rem; font: inherit; font-size: .88rem; cursor: pointer;
+    }
+    button.discret-bouton:hover { color: var(--erreur-texte); border-color: var(--erreur-bord); }
+    .defilement { overflow-x: auto; }
+    table {
+      border-collapse: collapse; width: 100%; min-width: 42rem; font-size: .85rem;
+    }
+    th, td {
+      text-align: left; padding: .35rem .45rem;
+      border-bottom: 1px solid var(--bord);
+      white-space: nowrap;
+    }
+    /* Le texte des cellules peut passer à la ligne pour que le tableau
+       tienne dans sa colonne ; le lien restant (ex. Supprimer) se
+       superpose naturellement. */
+    td.actions-ligne { white-space: normal; }
+    td.actions-ligne a { display: block; margin: .12rem 0; }
+    /* Ligne d'événement cliquable (124) : un clic n'importe où sur la
+       ligne ouvre la modification ; surlignage au survol et au focus
+       clavier, retour à l'état repos hors interaction. */
+    tr.ligne-cliquable { cursor: pointer; }
+    tr.ligne-cliquable:hover,
+    tr.ligne-cliquable:focus-visible {
+      background: var(--fond);
+    }
+    tr.ligne-cliquable:focus {
+      outline: none;
+    }
+    th { color: var(--encre-doux); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+    /* La colonne commentaire est limitée par un div interne : en
+       table-layout auto, max-width sur la cellule elle-même est ignoré,
+       mais un bloc avec max-width contraint bien la largeur de colonne. */
+    td.commentaire { white-space: normal; }
+    td.commentaire > div {
+      max-width: 22rem; overflow-wrap: break-word;
+    }
+    td a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    td a:hover { text-decoration: underline; }
+    .vide { color: var(--encre-doux); font-size: .9rem; }
+    .pagination {
+      display: flex; gap: .6rem; align-items: center; justify-content: center;
+      margin-top: .75rem; font-size: .88rem; color: var(--encre-doux);
+    }
+    /* Liens de pagination en boutons ronds à icône vectorielle,
+       type lecteur multimédia (palette de la charte uniquement).
+       L'icône SVG est décorative : le sens passe par le title et
+       l'aria-label du lien. Un bouton sans effet devient un span
+       .desactive : grisé, inerte, sans href. */
+    .pagination a, .pagination .desactive {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 2.1rem; height: 2.1rem; padding: 0;
+      background: var(--carte); color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 50%;
+      text-decoration: none; font-weight: 600; line-height: 1;
+    }
+    .pagination a:hover { background: var(--fond); }
+    .pagination a:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .pagination .desactive {
+      color: var(--encre-doux); border-color: var(--bord);
+      cursor: default;
+    }
+    .pagination a svg, .pagination .desactive svg {
+      width: 1rem; height: 1rem; fill: currentColor; display: block;
+    }
+    .bouton-ajouter {
+      display: inline-block; background: var(--sapin); color: #FBFBF9;
+      border-radius: 8px; padding: .5rem 1.2rem; font-weight: 600;
+      text-decoration: none; margin-bottom: .75rem; font-size: .95rem;
+    }
+    .bouton-ajouter:hover { background: var(--sapin-fonce); }
+    .pied-de-page {
+      margin-top: 2.5rem; padding-top: 1.25rem;
+      border-top: 1px solid var(--bord); text-align: center;
+    }
+    .pied-de-page img { width: 132px; height: auto; opacity: .92; }
+    @media (max-width: 640px) {
+      .conteneur { padding: 1rem .75rem 2rem; }
+      .carte { padding: 1rem; }
+      header.entete nav { margin-left: 0; }
+      header.entete nav a { margin-left: 0; margin-right: 1.25rem; }
+    }
+    /* --- Écran « Evénements » : liste des dossiers (R7) --- */
+    h3.date-groupe {
+      margin: 1.1rem 0 .3rem; font-size: 1rem; color: var(--encre-doux);
+    }
+    hr.separation-dates {
+      border: none; border-top: 2px solid var(--encre-doux);
+      margin: 0 0 .8rem;
+    }
+    .grille-dossiers {
+      display: grid; gap: .6rem; margin-bottom: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+    /* Conteneur d'une carte de dossier (93) : la carte reste le lien
+       principal, l'icône corbeille est un lien frère positionné en
+       haut à droite (pas de lien imbriqué dans un lien). */
+    .enveloppe-carte-dossier { position: relative; }
+    .enveloppe-carte-dossier > a.carte-dossier {
+      display: flex; flex-direction: column; gap: .25rem;
+      height: 100%; box-sizing: border-box;
+      /* Laisse la place aux icônes corbeille et crayon en haut à droite. */
+      padding-right: 3.3rem;
+    }
+    a.supprimer-dossier {
+      position: absolute; top: .25rem; right: .3rem;
+      font-size: .9rem; line-height: 1; text-decoration: none;
+      padding: .25rem; border-radius: 4px;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    /* Surlignage au survol et au focus clavier (114) : pastille
+       jaune de la palette officielle pour l'action destructive. */
+    a.supprimer-dossier:hover,
+    a.supprimer-dossier:focus-visible {
+      background: #F1E3A1;
+      outline: 1px solid #DAB941;
+      transform: scale(1.15);
+    }
+    /* Icône de modification (98) : à gauche de la corbeille. */
+    a.modifier-dossier {
+      position: absolute; top: .25rem; right: 1.8rem;
+      font-size: .9rem; line-height: 1; text-decoration: none;
+      padding: .25rem; border-radius: 4px;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    /* Surlignage au survol et au focus clavier (114) : pastille
+       bleue de la palette officielle pour la correction. */
+    a.modifier-dossier:hover,
+    a.modifier-dossier:focus-visible {
+      background: #C1D3CE;
+      outline: 1px solid #92AFA6;
+      transform: scale(1.15);
+    }
+    /* Écran du dossier (93, 98) : les icônes corbeille et crayon
+       sont en flux, à droite du nom. inline-block est indispensable
+       au léger zoom : transform ne s'applique pas aux boîtes
+       inline (114). */
+    .entete-dossier .supprimer-dossier,
+    .entete-dossier .modifier-dossier {
+      display: inline-block;
+      position: static; margin-left: .4rem; vertical-align: middle;
+    }
+    /* Icône de suppression d'un événement (124) : en flux dans la
+       colonne d'actions du tableau « Événements du dossier ». Elle
+       neutralise le display: block des liens de cellule (pleine
+       largeur) et le soulignement générique au survol : la pastille
+       épouse la taille de l'icône. */
+    td.actions-ligne a.supprimer-evenement {
+      display: inline-block; font-size: .9rem; line-height: 1;
+      text-decoration: none; padding: .25rem; border-radius: 4px;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    /* Même surlignage au survol et au focus clavier que l'icône
+       corbeille d'un dossier (114) : pastille jaune, action
+       destructive. */
+    td.actions-ligne a.supprimer-evenement:hover,
+    td.actions-ligne a.supprimer-evenement:focus-visible {
+      background: #F1E3A1;
+      outline: 1px solid #DAB941;
+      transform: scale(1.15);
+      text-decoration: none;
+    }
+    /* Icône de correction d'une prestation (125) : en flux dans la
+       colonne d'actions du tableau « Prestations », à côté du bouton
+       « Retirer ». Même surlignage au survol et au focus clavier que
+       le crayon d'un dossier (114) : pastille bleue. */
+    td.actions-ligne a.modifier-prestation {
+      display: inline-block; font-size: .9rem; line-height: 1;
+      text-decoration: none; padding: .25rem; border-radius: 4px;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    td.actions-ligne a.modifier-prestation:hover,
+    td.actions-ligne a.modifier-prestation:focus-visible {
+      background: #C1D3CE;
+      outline: 1px solid #92AFA6;
+      transform: scale(1.15);
+      text-decoration: none;
+    }
+    a.carte-dossier {
+      display: flex; flex-direction: column; gap: .25rem;
+      border: 1px solid var(--bord); border-radius: 8px;
+      padding: .55rem .7rem; text-decoration: none; color: inherit;
+      background: #fff;
+    }
+    a.carte-dossier:hover { border-color: var(--accent); }
+    .carte-personne { font-weight: 600; }
+    .carte-statut, .carte-prestation { font-size: .9rem; color: var(--encre-doux); }
+    .carte-etat { font-weight: 600; color: var(--accent); }
+    /* Code couleur du statut des dossiers (92), palette officielle :
+       en cours = vert, sans mouvement = bleu, candidat au
+       ghosting et ghosté = jaune, fermé = neutre beige/sapin. */
+    a.carte-dossier.carte-en-cours {
+      border-left: 4px solid #ABB59D;   /* vert foncé (nuance du 04 vert) */
+      background: #D0D3C5;              /* vert clair (nuance du 04 vert) */
+    }
+    a.carte-dossier.carte-sans-mouvement {
+      border-left: 4px solid #92AFA6;  /* bleu foncé (nuance du 02 bleu) */
+      background: #E3E8E3;              /* bleu clair (nuance du 02 bleu) */
+    }
+    a.carte-dossier.carte-candidat-ghost {
+      border-left: 4px solid #DAB941;  /* jaune foncé (nuance du 01 jaune) */
+      background: #F1E3A1;              /* jaune clair (nuance du 01 jaune) */
+    }
+    a.carte-dossier.carte-ghoste {
+      border-left: 4px solid #DAB941;  /* jaune foncé (nuance du 01 jaune) */
+      background: #F1EAC9;             /* jaune très clair (nuance du 01 jaune) */
+    }
+    a.carte-dossier.carte-ferme {
+      border-left: 4px solid #B4B6B1;  /* sapin clair (nuance du 06 sapin) */
+      background: #EAE6DC;              /* beige foncé (nuance du 05 beige) */
+      color: #757B74;                   /* sapin doux : texte atténué */
+    }
+    .entete-dossier.carte-en-cours { border-left: 4px solid #ABB59D; }
+    .entete-dossier.carte-sans-mouvement { border-left: 4px solid #92AFA6; }
+    .entete-dossier.carte-candidat-ghost,
+    .entete-dossier.carte-ghoste { border-left: 4px solid #DAB941; }
+    .entete-dossier.carte-ferme { border-left: 4px solid #B4B6B1; }
+    .badge {
+      display: inline-block; font-size: .78rem; padding: .1rem .5rem;
+      border-radius: 999px; border: 1px solid var(--bord);
+      color: var(--encre-doux); margin-right: .3rem;
+    }
+    .badge-ghost {
+      border-color: #DAB941;            /* jaune foncé (nuance du 01 jaune) */
+      background: #F1E3A1;             /* jaune clair (nuance du 01 jaune) */
+      color: #353F38;                  /* sapin : texte lisible sur fond clair */
+    }
+    .badge-sans-mouvement {
+      border-color: #92AFA6;            /* bleu foncé (nuance du 02 bleu) */
+      background: #E3E8E3;             /* bleu clair (nuance du 02 bleu) */
+      color: #353F38;                   /* sapin : texte lisible sur fond clair */
+    }
+    /* Type de personne : prospect (jaune) / client (vert), palette officielle */
+    .badge-prospect {
+      border-color: #DAB941;            /* jaune foncé (nuance du 01 jaune) */
+      background: #F1E3A1;              /* jaune clair (nuance du 01 jaune) */
+      color: #353F38;                   /* sapin : texte lisible sur fond clair */
+    }
+    .badge-client {
+      border-color: #ABA857;            /* vert clair foncé (nuance du 03) */
+      background: #E8E6D0;              /* vert clair très clair (nuance du 03) */
+      color: #475836;                  /* vert foncé (nuance du 04 vert) */
+    }
+    /* Valeur obligatoire d'une liste : étiquette neutre (117) */
+    .badge-obligatoire {
+      border-color: #B4B6B1;            /* gris (fermé, nuance neutre) */
+      background: #EDEEEA;              /* gris très clair */
+      color: #353F38;                   /* sapin : texte lisible */
+    }
+    .bandeau-alertes a { margin-right: 1.2rem; text-decoration: underline; }
+    .filtres-avances { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
+    .filtres-avances.cache { display: none; }
+    .entete-dossier { border-left: 4px solid var(--bord); padding-left: .8rem; }
+    .entete-dossier p { margin: .15rem 0; }
+    form.en-ligne { display: inline; }
+  </style>
+</head>
+<body>
+  <div class="conteneur">
+    <header class="entete">
+      <h1><img class="pictogramme" src="/static/favicon.png" alt="" aria-hidden="true">Clarke KPI{% if version %} <span style="font-size: 0.8em; color: var(--encre-doux);">(v{{ version }} - <a href="{{ url_changelog }}" target="_blank" rel="noopener" style="color: inherit;">changements</a> · <a href="{{ url_documentation }}" target="_blank" rel="noopener" style="color: inherit;">documentation</a>)</span>{% endif %}</h1>
+      <span class="sous-titre">saisie des contacts et prospects</span>
+      <nav>
+        {# Onglet actif : la page courante définit la variable onglet_actif
+           (evenements, kpi ou listes) pour souligner sa navigation. #}
+        <a href="/" class="{% if onglet_actif is defined and onglet_actif == 'evenements' %}actif{% endif %}"{% if onglet_actif is defined and onglet_actif == 'evenements' %} aria-current="page"{% endif %}>Dossiers</a>
+        <a href="/kpi" class="{% if onglet_actif is defined and onglet_actif == 'kpi' %}actif{% endif %}"{% if onglet_actif is defined and onglet_actif == 'kpi' %} aria-current="page"{% endif %}>KPI</a>
+        <a href="/ga4" class="{% if onglet_actif is defined and onglet_actif == 'ga4' %}actif{% endif %}"{% if onglet_actif is defined and onglet_actif == 'ga4' %} aria-current="page"{% endif %}>GA4</a>
+        <a href="/listes" class="{% if onglet_actif is defined and onglet_actif == 'listes' %}actif{% endif %}"{% if onglet_actif is defined and onglet_actif == 'listes' %} aria-current="page"{% endif %}>Listes</a>
+      </nav>
+    </header>
+    {% block contenu %}{% endblock %}
+    <footer class="pied-de-page">
+      <img src="/static/logo-primaire.png" alt="Cécile Plessis — photographie • studio">
+    </footer>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

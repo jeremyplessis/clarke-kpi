@@ -1,12 +1,12 @@
 # ✍️ Guide : saisir le suivi d'activité
 
-Ce guide explique comment utiliser l'écran de saisie de l'application KPI, qui
+Ce guide explique comment utiliser l'écran de saisie de l'application Clarke KPI, qui
 remplace la saisie manuelle dans le classeur Excel. Il ne suppose aucune
 connaissance technique.
 
 ## ▶️ Démarrer l'application
 
-Double-cliquez sur le fichier **`KPI.command`** à la racine du projet : le lanceur
+Double-cliquez sur le fichier **`Clarke-KPI.command`** à la racine du projet : le lanceur
 met l'application à jour si besoin (et prépare automatiquement son environnement,
 même si uv doit encore être installé ou si le dossier du projet a été déplacé),
 puis ouvre automatiquement votre navigateur sur l'écran de saisie.
@@ -17,7 +17,7 @@ puis ouvre automatiquement votre navigateur sur l'écran de saisie.
 
 ### 🧭 L'en-tête de chaque page
 
-Chaque page porte le même en-tête : le titre **Suivi d'activité**, suivi du
+Chaque page porte le même en-tête : le titre **Clarke KPI**, suivi du
 numéro de version entre parenthèses — par exemple
 `(v1.2.3 - changements · documentation)`. Deux liens y sont attachés :
 
@@ -31,7 +31,7 @@ numéro de version entre parenthèses — par exemple
 > « documentation » vous ramène au bon guide sans chercher.
 
 > 💡 **Sauvegarde** : pour sauvegarder vos données, il suffit de copier le fichier
-> `kpi.sqlite3` (à la racine du projet) — il contient tout le suivi.
+> `clarke-kpi.sqlite3` (à la racine du projet) — il contient tout le suivi.
 
 ## ✍️ Le suivi, organisé par dossier
 
@@ -39,7 +39,7 @@ numéro de version entre parenthèses — par exemple
 
 ```mermaid
 flowchart TD
-    A["🏠 Double-clic sur KPI.command<br/>le navigateur s'ouvre sur les dossiers"] --> B["👀 Voir la liste des dossiers"]
+    A["🏠 Double-clic sur Clarke-KPI.command<br/>le navigateur s'ouvre sur les dossiers"] --> B["👀 Voir la liste des dossiers"]
     B --> C["➕ Cliquer sur « + Dossier »"]
     C --> D["📝 Renseigner personne,<br/>prestation, premier événement"]
     D --> E{"Tout est correct ?"}
@@ -473,6 +473,13 @@ La page « Listes » (lien « Listes » dans la barre de navigation en haut de p
 permet de maintenir les valeurs des listes déroulantes : statuts, prestations,
 actions, canaux, provenances.
 
+📑 **Ordre des listes** : partout dans l'application (+Dossier, Modifier le
+dossier, Modifier un événement), les listes déroulantes sont triées par
+**ordre alphabétique** — sans tenir compte de la casse ni des accents.
+« Échantillon » est ainsi rangé avec les « E… » et « Instagram » avec les
+« I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent
+toujours telles qu'enregistrées.
+
 La section **« Prestations »** affiche **une ligne par prestation**, en
 colonnes décomposées : **Nom** (ex. Mariage, Séance), **Détails**
 (ex. Famille, Nouveau-né — « **non défini** » quand la prestation
@@ -537,9 +544,8 @@ des formulaires) :
   contact** présente « Demande » et l'**Action de la photographe**
   « Réponse » : enregistrer sans y toucher consigne le geste le plus
   courant. Le **Statut** présente **« prospect »** par défaut à la
-  création d'un dossier ; seul le formulaire de modification d'un
-  dossier garde son tiret « — » sur le statut (le vide y signifie
-  « ne pas toucher au statut ») ;
+  création d'un dossier comme dans le formulaire de modification —
+  aucune liste ne propose plus de tiret « — » ;
 - à la première ouverture de la base après cette mise à jour, la
   liste des actions est **séparée en deux** : « Actions du contact »
   et « Actions de la photographe ». Chaque valeur rejoint la liste de
@@ -568,7 +574,7 @@ flowchart LR
 
 ## 🔒 Garanties et sécurité
 
-- les données sont enregistrées dans le fichier `kpi.sqlite3` au moment même de
+- les données sont enregistrées dans le fichier `clarke-kpi.sqlite3` au moment même de
   l'enregistrement : une coupure de courant ne perd pas une saisie validée ;
 - les textes saisis (commentaires, noms) sont affichés tels quels sans jamais être
   interprétés comme du code ;

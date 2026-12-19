@@ -32,7 +32,7 @@ flowchart LR
         REF["Tables de référence<br/>(canal, action, prestation…)"]
         SUIVI_BDD["Table suivi_activite"]
         GA_BDD["Tables ga_visiteurs<br/>ga_canaux, ga_requetes"]
-        MOTEUR["Moteur de calcul Python<br/>(src/kpi/kpi/indicateurs.py)"]
+        MOTEUR["Moteur de calcul Python<br/>(src/clarke_kpi/kpi/indicateurs.py)"]
         ECRANS["Écrans web + export PDF"]
     end
     LISTES --> REF

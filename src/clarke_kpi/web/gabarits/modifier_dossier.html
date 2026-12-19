@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titre %}Clarke KPI — modifier le dossier{% endblock %}
+{% set onglet_actif = "evenements" %}
+{% set _url_abandon = "/" if retour_liste else "/dossier/" ~ identifiant %}
+
+{% macro champ_select(_nom, _libelle, _options, _valeur, _defaut='') %}
+<div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
+  <label for="{{ _nom }}">{{ _libelle }}</label>
+  <select id="{{ _nom }}" name="{{ _nom }}"{% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
+    {% if not _defaut %}<option value="">—</option>{% endif %}
+    {% for _option in _options %}
+    <option value="{{ _option }}" {% if _option == _valeur %}selected{% endif %}>{{ _option }}</option>
+    {% endfor %}
+    {% if _valeur and _valeur not in _options %}
+    <option value="{{ _valeur }}" selected>{{ _valeur }}</option>
+    {% endif %}
+  </select>
+  {% if erreurs is defined and erreurs.get(_nom) %}
+  <p class="message-erreur">{{ erreurs[_nom] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block contenu %}
+
+<div class="carte">
+  <div class="entete-formulaire">
+    <h2 class="section">Modifier le dossier</h2>
+    <a class="discret" href="{{ _url_abandon }}">Fermer</a>
+  </div>
+
+  {% if erreurs is defined and erreurs %}
+  <div class="bandeau bandeau-erreur">
+    Le dossier n'a pas été modifié : corrigez les champs signalés ci-dessous.
+  </div>
+  {% endif %}
+
+  <form method="post" action="/dossier/{{ identifiant }}/modifier" novalidate>
+
+    <fieldset>
+      <legend>Personne</legend>
+      <p class="aide">
+        Le nom est figé : le dossier ne peut pas être réaffecté à une autre
+        personne. Le statut ne peut pas faire revenir une cliente en
+        « prospect ».
+      </p>
+      <div class="grille">
+        <div>
+          <label for="personne">Nom</label>
+          <input type="text" id="personne" value="{{ personne.nom }}"
+                 disabled autocomplete="off">
+        </div>
+        <div class="{% if erreurs is defined and erreurs.get('telephone') %}champ-erreur{% endif %}">
+          <label for="telephone">Téléphone</label>
+          <input type="tel" id="telephone" name="telephone"
+                 value="{{ valeurs.telephone }}" autocomplete="off">
+          {% if erreurs is defined and erreurs.get('telephone') %}
+          <p class="message-erreur">{{ erreurs.telephone }}</p>
+          {% endif %}
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email"
+                 value="{{ valeurs.email }}" autocomplete="off">
+        </div>
+        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Prestation</legend>
+      {# Déroulante unique (125) : chaque prestation porte son libellé
+         calculé — « Nom — Détails » si les deux sont définis, « Nom »
+         seul sinon. #}
+      {{ champ_select('prestation', 'Prestation', referentiels.prestation, valeurs.prestation, defauts.prestation) }}
+      <p class="aide">Une prestation absente de la liste se crée depuis
+      la page « Listes ».</p>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="primaire">Enregistrer</button>
+      <a class="discret" href="{{ _url_abandon }}">Annuler</a>
+    </div>
+    <input type="hidden" name="retour" value="{{ "liste" if retour_liste else "" }}">
+  </form>
+</div>
+
+{% endblock %}

@@ -143,7 +143,7 @@ alimentées, avec <code>origine = "api"</code> au lieu de <code>"manuel"</code>.
     C --&gt; D[&quot;GoogleAnalyticsRepository\n(origine='api', idempotent)&quot;]
     D --&gt; E[(&quot;SQLite\nga_visiteurs / ga_canaux / ga_requetes&quot;)]
 </pre>
-<p>Le module <code>src/kpi/ga4.py</code> isole toute la logique d'appel à l'API : le
+<p>Le module <code>src/clarke_kpi/ga4.py</code> isole toute la logique d'appel à l'API : le
 reste de l'application ne manipule jamais la bibliothèque
 <code>google-analytics-data</code> directement (les tests injectent un faux client
 GA4, aucune requête réseau n'est émise).</p>
@@ -158,7 +158,7 @@ GA4, aucune requête réseau n'est émise).</p>
 <li>Sur le compte de service créé : onglet « Clés → Ajouter une clé →
    Créer une clé <strong>JSON</strong> » : le fichier est téléchargé ;</li>
 <li>Renommer le fichier téléchargé en <code>ga4-credentials.json</code> et le placer
-   à la racine du projet (à côté de <code>kpi.sqlite3</code>) — le fichier est
+   à la racine du projet (à côté de <code>clarke-kpi.sqlite3</code>) — le fichier est
    exclu du dépôt par <code>.gitignore</code> (<code>ga4-credentials.json</code>,
    <code>*-credentials.json</code>) : <strong>il ne quitte jamais la machine</strong> ;</li>
 <li>Dans <a href="https://analytics.google.com/">GA4</a> : « Admin → Gestion des

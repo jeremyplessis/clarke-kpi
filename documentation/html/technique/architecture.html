@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🏗️ Proposition d&#x27;architecture de l&#x27;application KPI</title>
+<title>🏗️ Proposition d&#x27;architecture de l&#x27;application Clarke KPI</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,7 +130,7 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>🏗️ Proposition d'architecture de l'application KPI</h1>
+<h1>🏗️ Proposition d'architecture de l'application Clarke KPI</h1>
 <p>Proposition soumise à validation avant tout développement. L'objectif : une application
 autonome, simple, qui remplace le classeur <code>KPI.xlsx</code> pour l'activité
 Cécile Plessis Photographe.</p>
@@ -161,7 +161,7 @@ Cécile Plessis Photographe.</p>
 </tr>
 <tr>
 <td>Base de données</td>
-<td>SQLite (fichier unique <code>kpi.sqlite3</code>)</td>
+<td>SQLite (fichier unique <code>clarke-kpi.sqlite3</code>)</td>
 <td>Aucun serveur, sauvegarde = copie de fichier, embarquée dans Python</td>
 </tr>
 <tr>
@@ -204,16 +204,16 @@ Cécile Plessis Photographe.</p>
    C'est aussi le plus évolutif si un jour l'outil doit devenir multi-entreprises ou
    accessible à distance.</li>
 </ol>
-<p>Pour l'utilisatrice, le résultat concret : une icône « KPI » sur le bureau qui ouvre le
+<p>Pour l'utilisatrice, le résultat concret : une icône « Clarke KPI » sur le bureau qui ouvre le
 navigateur sur l'application. Un script de lancement (et éventuellement un service
 système) masque totalement le serveur.</p>
 <p><strong>Vue d'ensemble des composants</strong> :</p>
 <pre class="mermaid">flowchart TB
     subgraph poste[&quot;💻 Poste de l'utilisatrice (écoute sur 127.0.0.1 uniquement)&quot;]
         NAV[&quot;🌐 Navigateur&lt;br/&gt;HTMX + Chart.js&quot;]
-        SERVEUR[&quot;🐍 FastAPI + Jinja2&lt;br/&gt;src/kpi/web/routes.py&quot;]
-        MOTEUR[&quot;🧮 Moteur de calcul des KPI&lt;br/&gt;src/kpi/kpi/indicateurs.py&quot;]
-        BDD[&quot;🗄️ SQLite&lt;br/&gt;kpi.sqlite3&quot;]
+        SERVEUR[&quot;🐍 FastAPI + Jinja2&lt;br/&gt;src/clarke_kpi/web/routes.py&quot;]
+        MOTEUR[&quot;🧮 Moteur de calcul des KPI&lt;br/&gt;src/clarke_kpi/kpi/indicateurs.py&quot;]
+        BDD[&quot;🗄️ SQLite&lt;br/&gt;clarke-kpi.sqlite3&quot;]
         PDF[&quot;📄 WeasyPrint&lt;br/&gt;export PDF&quot;]
     end
     GA4[&quot;☁️ API Google Analytics 4&lt;br/&gt;(étape 5 : compte de service)&quot;]
@@ -224,7 +224,7 @@ système) masque totalement le serveur.</p>
     GA4 -. &quot;relevés mensuels (futur connecteur)&quot; .-&gt; BDD
 </pre>
 <h2>🌳 Arborescence du projet</h2>
-<pre><code>kpi/
+<pre><code>clarke-kpi/
 ├── documentation/
 │   ├── technique/               # Documentation technique (ce volet)
 │   │   ├── analyse-classeur-excel.md
@@ -261,7 +261,7 @@ système) masque totalement le serveur.</p>
 │   ├── test_import_excel.py     # Import du classeur (jeu synthétique)
 │   ├── test_web.py              # Écran de saisie et listes
 │   ├── test_kpi_web.py          # Écran de consultation des KPI
-│   └── test_lanceur.py          # Script de lancement KPI.command
+│   └── test_lanceur.py          # Script de lancement Clarke-KPI.command
 ├── outils/
 │   └── import_initial.py       # Import du classeur KPI.xlsx (une fois)
 ├── openspec/                    # Spécifications (propositions, changes, archives)
@@ -277,7 +277,7 @@ GA sont de simples tables alimentées par l'import, et l'export PDF est prévu
 à l'étape 4 — voir la feuille de route ci-dessous).</p>
 </blockquote>
 <h2>🗄️ Modèle de données SQLite</h2>
-<p>Schéma relationnel complet (défini dans <code>src/kpi/bdd/connexion.py</code>, variable <code>SCHEMA</code>) :</p>
+<p>Schéma relationnel complet (défini dans <code>src/clarke_kpi/bdd/connexion.py</code>, variable <code>SCHEMA</code>) :</p>
 <pre class="mermaid">erDiagram
     personne ||--o{ suivi_activite : &quot;subit&quot;
     personne ||--o{ dossier : &quot;ouvre&quot;
@@ -595,7 +595,7 @@ dernier statut connu de ses événements — cycle de vie 89) s'affiche sous
 forme d'étiquette colorée dans la liste des dossiers (<code>evenements.html</code>,
 carte) et dans l'en-tête de l'écran du dossier (<code>dossier_detail.html</code>, à
 côté de l'étiquette « État »). La classe CSS est choisie par le filtre
-Jinja2 <code>classe_statut</code> (<code>src/kpi/web/routes.py</code>), ce qui centralise la
+Jinja2 <code>classe_statut</code> (<code>src/clarke_kpi/web/routes.py</code>), ce qui centralise la
 règle :</p>
 <table>
 <thead>
@@ -638,7 +638,7 @@ issue exclusivement de la palette officielle, code le statut du dossier.
 L'onglet de navigation vers « / » est libellé « Dossiers » (anciennement
 « Evénements ») ; routes et identifiants internes sont inchangés.</p>
 <p>La classe CSS est choisie par le filtre Jinja2 <code>classe_etat_dossier</code>
-(<code>src/kpi/web/routes.py</code>, même mécanisme que <code>classe_statut</code>) à partir
+(<code>src/clarke_kpi/web/routes.py</code>, même mécanisme que <code>classe_statut</code>) à partir
 des champs de la carte (<code>ferme</code>, <code>etat</code>, signaux) — aucune requête SQL
 supplémentaire :</p>
 <table>
@@ -757,7 +757,7 @@ POST soumis à <code>_verifier_origine()</code>), sans JavaScript :</p>
 <p>Points clés :</p>
 <ul>
 <li><strong>Cascade complète</strong> (<code>DossierRepository.supprimer()</code> dans
-  <code>src/kpi/bdd/modeles.py</code>) : le dossier <strong>et tous ses événements</strong>
+  <code>src/clarke_kpi/bdd/modeles.py</code>) : le dossier <strong>et tous ses événements</strong>
   sont supprimés dans la même transaction. La personne est conservée.
   Des événements détachés seraient reconstruits en dossier au
   démarrage suivant par <code>rattacher_orphelins()</code> (R1-R7) : la cascade
@@ -799,7 +799,7 @@ trois niveaux, du dépôt à l'interface :</p>
 <tbody>
 <tr>
 <td>Dépôt</td>
-<td><code>SuiviRepository.supprimer()</code> (<code>src/kpi/bdd/modeles.py</code>)</td>
+<td><code>SuiviRepository.supprimer()</code> (<code>src/clarke_kpi/bdd/modeles.py</code>)</td>
 <td><code>ValueError</code> si l'événement est le seul de son dossier ; garde via <code>SuiviRepository.compter_par_dossier()</code> (COUNT, index <code>idx_suivi_dossier</code>)</td>
 </tr>
 <tr>
@@ -809,7 +809,7 @@ trois niveaux, du dépôt à l'interface :</p>
 </tr>
 <tr>
 <td>POST</td>
-<td><code>supprimer_evenement()</code> (<code>src/kpi/web/routes.py</code>)</td>
+<td><code>supprimer_evenement()</code> (<code>src/clarke_kpi/web/routes.py</code>)</td>
 <td>refus du POST forgé → redirection <code>/dossier/{id}?erreur=…</code>, bandeau d'erreur de <code>dossier_detail.html</code></td>
 </tr>
 </tbody>
@@ -900,7 +900,7 @@ CSS et un petit script inline :</p>
 </ul>
 <h4>📄 Paginateur dupliqué en haut et en bas (95)</h4>
 <p>La barre de pagination de la liste des dossiers (5 dates par page,
-<code>page_evenements</code> dans <code>src/kpi/web/routes.py</code>) s'affiche désormais
+<code>page_evenements</code> dans <code>src/clarke_kpi/web/routes.py</code>) s'affiche désormais
 <strong>en haut et en bas</strong> de la liste. Le bloc <code>&lt;nav class="pagination"&gt;</code>
 vit dans une <strong>macro Jinja2</strong> (<code>paginateur()</code>) définie dans
 <code>evenements.html</code> et appelée deux fois — une copie HTML dupliquée à la
@@ -1018,7 +1018,7 @@ de la base (<code>BaseDonnees._migrer_schema()</code>), idempotente :</p>
    même que la table <code>detail_prestation</code>.</li>
 </ol>
 <p>Un second démarrage ne modifie rien. Le retour arrière reste la
-restauration d'une copie du fichier <code>kpi.sqlite3</code> — depuis la demande
+restauration d'une copie du fichier <code>clarke-kpi.sqlite3</code> — depuis la demande
 110, une sauvegarde horodatée est créée automatiquement avant toute
 modification effective (voir
 <a href="sauvegarde-bdd.html">sauvegarde-bdd.md</a>). L'import initial
@@ -1072,7 +1072,7 @@ données : ce sont des règles de calcul, donc du code Python. Elles seront reca
         raise NotImplementedError
 </code></pre>
 <p>Les indicateurs implémentés (registre <code>REGISTRE_INDICATEURS</code> dans
-<code>src/kpi/kpi/indicateurs.py</code>) :</p>
+<code>src/clarke_kpi/kpi/indicateurs.py</code>) :</p>
 <table>
 <thead>
 <tr>

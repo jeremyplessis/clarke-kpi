@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from openpyxl import Workbook  # noqa: E402 - chemin ajusté pour les tests
 
-from kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté pour les tests
-from kpi.kpi.indicateurs import NbDemandes, NbProspects  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.kpi.indicateurs import NbDemandes, NbProspects  # noqa: E402 - chemin ajusté pour les tests
 from outils.import_initial import ImportateurClasseur  # noqa: E402 - chemin ajusté pour les tests
 
 #: En-tête de l'onglet « Suivi » (une ligne de données d'exemple suit).
@@ -109,7 +109,7 @@ class TestImportInitial(unittest.TestCase):
         _racine = Path(self._dossier.name)
         self._chemin_classeur = _racine / "KPI.xlsx"
         construire_classeur(self._chemin_classeur)
-        self._chemin_base = _racine / "kpi.sqlite3"
+        self._chemin_base = _racine / "test-import.sqlite3"
         self._base = BaseDonnees(self._chemin_base)
 
     def tearDown(self) -> None:
@@ -133,7 +133,7 @@ class TestImportInitial(unittest.TestCase):
         """Les indicateurs se calculent sur les données importées."""
         _importateur = ImportateurClasseur(self._base)
         _importateur.importer(self._chemin_classeur)
-        from kpi.bdd.modeles import SuiviRepository
+        from clarke_kpi.bdd.modeles import SuiviRepository
 
         _evenements = SuiviRepository(self._base).lister()
         _prospects = sum(int(_l.valeur) for _l in NbProspects().calculer(_evenements))
@@ -158,7 +158,7 @@ class TestImportInitial(unittest.TestCase):
         _importateur.importer(self._chemin_classeur)
         _rapport = _importateur.importer(self._chemin_classeur, _force=True)
         self.assertEqual(_rapport.nb_suivi, 5)
-        from kpi.bdd.modeles import SuiviRepository  # noqa: E402
+        from clarke_kpi.bdd.modeles import SuiviRepository  # noqa: E402
 
         self.assertEqual(SuiviRepository(self._base).compter(), 5)
 
@@ -169,7 +169,7 @@ class TestImportInitial(unittest.TestCase):
         classeur reçoivent ordre_saisie 1 à 5 ; le réimport --force
         recalcule la même séquence sans trou ni doublon.
         """
-        from kpi.bdd.modeles import SuiviRepository  # noqa: E402
+        from clarke_kpi.bdd.modeles import SuiviRepository  # noqa: E402
 
         _importateur = ImportateurClasseur(self._base)
         _importateur.importer(self._chemin_classeur)
@@ -199,7 +199,7 @@ class TestImportInitial(unittest.TestCase):
         with self.assertRaises(Exception):
             _importateur.importer(_classeur_corrompu, _force=True)
         # La base contient toujours les 5 événements d'origine.
-        from kpi.bdd.modeles import SuiviRepository  # noqa: E402
+        from clarke_kpi.bdd.modeles import SuiviRepository  # noqa: E402
 
         self.assertEqual(SuiviRepository(self._base).compter(), 5)
 
@@ -207,7 +207,7 @@ class TestImportInitial(unittest.TestCase):
         """Les relevés GA sont importés avec leurs valeurs exactes."""
         _importateur = ImportateurClasseur(self._base)
         _importateur.importer(self._chemin_classeur)
-        from kpi.bdd.modeles import GoogleAnalyticsRepository  # noqa: E402
+        from clarke_kpi.bdd.modeles import GoogleAnalyticsRepository  # noqa: E402
 
         _ga = GoogleAnalyticsRepository(self._base)
         self.assertEqual(_ga.lister_visiteurs(), [(2025, 1, 10), (2025, 2, 20)])

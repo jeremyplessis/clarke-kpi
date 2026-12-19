@@ -158,7 +158,7 @@ passage client, statuts « client » / « prospect »).
 - **THEN** la résolution échoue explicitement (erreur claire), sans valeur
   silencieusement substituée
 
-### Requirement: Valeur obligatoire unique sélectionnée par défaut dans les listes de saisie
+### Requirement: Listes de saisie sans option vide, défaut obligatoire sélectionné
 
 Sur les écrans de saisie et de modification de dossier (« + Dossier »,
 modification d'un dossier) comme d'événement (ajout, modification,
@@ -175,7 +175,8 @@ sélectionnée par défaut à la place de l'option vide « — ».
   de leur référentiel respectif)
 - **AND** seule exception : le Statut, bien que portant deux valeurs
   obligatoires, présente « prospect » par défaut sur le formulaire
-  « + Dossier » (et y perd son option « — »)
+  « + Dossier » comme sur la modification d'un dossier (et perd son
+  option « — » sur les deux écrans)
 - **AND** une valeur stockée prime toujours sur le défaut
 
 #### Scenario: Défauts du formulaire « + Dossier »
@@ -223,11 +224,31 @@ sélectionnée par défaut à la place de l'option vide « — ».
 - **THEN** la liste « Canal du contact » sélectionne « Instagram »,
   pas « canal non défini »
 
-#### Scenario: Le Statut de la modification d'un dossier garde « — »
+#### Scenario: Le Statut de la modification d'un dossier sans statut stocké
 
-- **GIVEN** le formulaire de modification d'un dossier affiché
-- **THEN** la liste « Statut » propose « — » : le vide y signifie
-  « ne pas toucher au statut stocké »
+- **GIVEN** le formulaire de modification d'un dossier affiché pour
+  une personne sans statut stocké
+- **THEN** la liste « Statut » propose « prospect » (statut
+  obligatoire résolu par identité) et ne propose plus l'option
+  vide « — »
+- **AND** si le formulaire est enregistré sans toucher au champ
+  Statut, la personne reçoit le statut « prospect » : le vide ne
+  signifie plus « ne pas toucher au statut stocké »
+
+#### Scenario: Le Statut stocké prime sur la modification d'un dossier
+
+- **GIVEN** le formulaire de modification d'un dossier affiché pour
+  une personne dont le statut stocké est « client »
+- **THEN** la liste « Statut » sélectionne « client » et ne propose
+  pas d'option vide
+
+#### Scenario: Le Statut vide d'un POST forgé retombe sur le défaut
+
+- **GIVEN** le formulaire de modification d'un dossier soumis avec
+  « Statut » vide (POST forgé : la liste n'offre pas de choix vide)
+- **WHEN** l'enregistrement est traité
+- **THEN** le statut stocké de la personne devient la valeur
+  obligatoire par défaut « prospect » (résolu par identité)
 
 #### Scenario: Le défaut du Statut alimente la création
 

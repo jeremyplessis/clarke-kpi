@@ -1,7 +1,7 @@
 # 💾 Sauvegardes horodatées de la base
 
 Ce document décrit le mécanisme de sauvegarde automatique du fichier
-SQLite (`kpi.sqlite3`) mis en place par la demande 110 : **avant** toute
+SQLite (`clarke-kpi.sqlite3`) mis en place par la demande 110 : **avant** toute
 modification effective du schéma ou toute correction automatique de
 données, une copie horodatée de l'état antérieur est créée à côté de la
 base, et seules les **7 copies les plus récentes** sont conservées.
@@ -57,7 +57,7 @@ les **mêmes conditions** que les migrations, sans jamais écrire :
 
 Les colonnes et index détectés proviennent des constantes
 `MIGRATIONS_COLONNES` et `MIGRATIONS_INDEX` de
-`src/kpi/bdd/connexion.py` : **toute future migration ajoute sa
+`src/clarke_kpi/bdd/connexion.py` : **toute future migration ajoute sa
 condition au même endroit**, la détection reste synchronisée. La passe
 de données 98 n'est détectée que par ses anciennes colonnes
 (`statut_contact_id` / `detail_prestation_id` sur `suivi_activite`) :
@@ -92,7 +92,7 @@ déclenchement possible à nouveau.
 Les passes de correction de données (`ApplicationWeb._rattacher_orphelins`
 et `_reprendre_cycle_vie`) ne modifient la base que si elles ont des
 cibles. Chacune dispose d'un **comptage sans écriture** dans
-`DossierRepository` (`src/kpi/bdd/modeles.py`) :
+`DossierRepository` (`src/clarke_kpi/bdd/modeles.py`) :
 
 - `compter_orphelins()` : événements avec `dossier_id` NULL ;
 - `compter_reprises_cycle_vie()` : dossiers aboutissants encore ouverts
@@ -109,14 +109,14 @@ La sauvegarde (`BaseDonnees.sauvegarder()`) crée, dans le **même
 dossier** que la base :
 
 ```
-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
+clarke-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45
 ```
 
 - l'horodatage ISO tronqué (`AAAA-MM-JJTHH-MM-SS`, heure locale) rend
   l'ordre lexicographique des noms identique à l'ordre chronologique,
   ce que la rotation exploite directement (tri des noms) ;
 - la copie est **atomique** : écriture vers un nom temporaire
-  (`kpi.sqlite3.sauvegarde-tmp`) puis `os.replace` vers le nom final —
+  (`clarke-kpi.sqlite3.sauvegarde-tmp`) puis `os.replace` vers le nom final —
   une sauvegarde visible est donc toujours complète ;
 - deux sauvegardes dans la même seconde reçoivent un numéro de suite
   (`…-1`, `…-2`).
@@ -142,8 +142,8 @@ fermée :
 
 ```bash
 # 1. Fermer l'application, puis :
-mv kpi.sqlite3 kpi.sqlite3.abîmee
-cp kpi.sqlite3.sauvegarde-2026-12-07T15-30-45 kpi.sqlite3
+mv clarke-kpi.sqlite3 clarke-kpi.sqlite3.abîmee
+cp clarke-kpi.sqlite3.sauvegarde-2026-12-07T15-30-45 clarke-kpi.sqlite3
 # 2. Relancer l'application : les passes idempotentes se rejouent
 #    sans rien perdre de l'état restauré.
 ```

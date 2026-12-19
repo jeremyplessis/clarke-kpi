@@ -1,9 +1,62 @@
-# 📜 CHANGELOG - KPI
+# 📜 CHANGELOG - Clarke KPI
 
 *Outil de saisie d'activité et de restitution des KPI pour entrepreneurs individuels*
 
-Ce fichier retrace les évolutions du projet **KPI** de manière claire et accessible.
+Ce fichier retrace les évolutions du projet **Clarke KPI** de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.
+
+---
+
+## 🎉 **1.2.2** *(19 décembre 2026)*
+
+### ✨ Nouvelles fonctionnalités
+
+- **Tri alphabétique des listes** : Dans tous les formulaires (« +Dossier », « Modifier un dossier », « Ajouter / Modifier un événement »), les listes déroulantes (Statut, Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe, Canal de réponse) sont désormais triées par ordre alphabétique 🔤
+  *Le tri ignore la casse et les accents : « Échantillon » est rangé avec les « E… » et « Instagram » avec les « I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent toujours telles qu'enregistrées, et les prestations « Nom — Détails » sont triées par nom puis par détail*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/bdd/modeles.py`
+- `tests/test_bdd.py`
+- `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/tri-listes/spec.md`, `openspec/changes/archive/2026-12-19-feat-155-tri-listes-alphabetique-jplessis/`
+
+#### :ticket: US concernées
+
+- us-155
+
+### 🐛 Corrections de bugs
+
+- **Statut du dossier sans option vide** : Dans le formulaire « ✏️ Modifier un dossier », la liste « Statut » ne propose plus la valeur vide « — », absente de l'onglet « Listes » 🧹
+  *La liste n'offre plus que les statuts existants (« prospect », « client ») : la valeur affichée existe toujours dans vos listes. Pour une personne sans statut enregistré, « prospect » est présélectionné — comme à la création d'un dossier — et une cliente garde toujours son statut « client », que le formulaire ne peut plus effacer par inadvertance. Le défaut suit vos renommages : si vous renommez « prospect » dans l'onglet « Listes », le formulaire présente automatiquement le nouveau nom*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/web/gabarits/modifier_dossier.html`, `src/clarke_kpi/web/routes.py`
+- `tests/test_web.py`
+- `documentation/technique/valeurs-obligatoires.md`, `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/valeurs-obligatoires/spec.md`, `openspec/changes/archive/2026-12-19-modif-dossier-statut-personne/`
+
+#### :ticket: US concernées
+
+- (aucune US : demande et branche sans numéro d'US)
+
+- **Renommage de l'application en clarke-kpi** : L'application s'appelle désormais **Clarke KPI** 🏷️
+  *Le paquet, la commande, le lanceur (`Clarke-KPI.command`), la base de données (`clarke-kpi.sqlite3`) et toutes les fenêtres de l'application portent le nouveau nom. Au premier lancement qui suit la mise à jour, votre base de données existante `kpi.sqlite3` est renommée automatiquement en `clarke-kpi.sqlite3` : aucune manipulation, aucune perte de données, aucun doublon. Le dépôt GitHub devient `clarke-kpi` (redirection automatique de l'ancienne adresse)*
+
+#### :file_folder: Fichiers impactés
+
+- `Clarke-KPI.command` (ex `KPI.command`)
+- `pyproject.toml`, `uv.lock`, `.gitignore`
+- `src/clarke_kpi/` (ex `src/kpi/`), en particulier `bdd/connexion.py` (migration de la base), `web/routes.py` et les gabarits (libellés « Clarke KPI »)
+- `outils/import_initial.py`, `outils/rattacher_dossiers.py`
+- `tests/` (`test_lanceur.py`, `test_bdd.py`, `test_web.py`, `test_version.py`…)
+- `README.md`, `AGENTS.md`
+- `documentation/technique/`, `documentation/utilisateur/`, `documentation/html/`
+
+#### :ticket: US concernées
+
+- us-137
 
 ---
 

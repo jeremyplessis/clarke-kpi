@@ -1,4 +1,4 @@
-# 🏗️ Proposition d'architecture de l'application KPI
+# 🏗️ Proposition d'architecture de l'application Clarke KPI
 
 Proposition soumise à validation avant tout développement. L'objectif : une application
 autonome, simple, qui remplace le classeur `KPI.xlsx` pour l'activité
@@ -19,7 +19,7 @@ Cécile Plessis Photographe.
 | Composant | Choix proposé | Pourquoi |
 |---|---|---|
 | Langage | Python 3.13 | Conforme au projet |
-| Base de données | SQLite (fichier unique `kpi.sqlite3`) | Aucun serveur, sauvegarde = copie de fichier, embarquée dans Python |
+| Base de données | SQLite (fichier unique `clarke-kpi.sqlite3`) | Aucun serveur, sauvegarde = copie de fichier, embarquée dans Python |
 | Interface | Application web locale (FastAPI + Jinja2 + HTMX) | Interface conviviale et moderne, aucune installation côté utilisatrice, PDF et graphiques faciles |
 | PDF | WeasyPrint (rendu HTML vers PDF) | Les écrans et les PDF partagent les mêmes gabarits ; mise en page riche |
 | Graphiques | Chart.js (écrans) | Interactif, léger |
@@ -40,7 +40,7 @@ Deux options étaient envisageables :
    C'est aussi le plus évolutif si un jour l'outil doit devenir multi-entreprises ou
    accessible à distance.
 
-Pour l'utilisatrice, le résultat concret : une icône « KPI » sur le bureau qui ouvre le
+Pour l'utilisatrice, le résultat concret : une icône « Clarke KPI » sur le bureau qui ouvre le
 navigateur sur l'application. Un script de lancement (et éventuellement un service
 système) masque totalement le serveur.
 
@@ -50,9 +50,9 @@ système) masque totalement le serveur.
 flowchart TB
     subgraph poste["💻 Poste de l'utilisatrice (écoute sur 127.0.0.1 uniquement)"]
         NAV["🌐 Navigateur<br/>HTMX + Chart.js"]
-        SERVEUR["🐍 FastAPI + Jinja2<br/>src/kpi/web/routes.py"]
-        MOTEUR["🧮 Moteur de calcul des KPI<br/>src/kpi/kpi/indicateurs.py"]
-        BDD["🗄️ SQLite<br/>kpi.sqlite3"]
+        SERVEUR["🐍 FastAPI + Jinja2<br/>src/clarke_kpi/web/routes.py"]
+        MOTEUR["🧮 Moteur de calcul des KPI<br/>src/clarke_kpi/kpi/indicateurs.py"]
+        BDD["🗄️ SQLite<br/>clarke-kpi.sqlite3"]
         PDF["📄 WeasyPrint<br/>export PDF"]
     end
     GA4["☁️ API Google Analytics 4<br/>(étape 5 : compte de service)"]
@@ -66,7 +66,7 @@ flowchart TB
 ## 🌳 Arborescence du projet
 
 ```
-kpi/
+clarke-kpi/
 ├── documentation/
 │   ├── technique/               # Documentation technique (ce volet)
 │   │   ├── analyse-classeur-excel.md
@@ -103,7 +103,7 @@ kpi/
 │   ├── test_import_excel.py     # Import du classeur (jeu synthétique)
 │   ├── test_web.py              # Écran de saisie et listes
 │   ├── test_kpi_web.py          # Écran de consultation des KPI
-│   └── test_lanceur.py          # Script de lancement KPI.command
+│   └── test_lanceur.py          # Script de lancement Clarke-KPI.command
 ├── outils/
 │   └── import_initial.py       # Import du classeur KPI.xlsx (une fois)
 ├── openspec/                    # Spécifications (propositions, changes, archives)
@@ -120,7 +120,7 @@ kpi/
 
 ## 🗄️ Modèle de données SQLite
 
-Schéma relationnel complet (défini dans `src/kpi/bdd/connexion.py`, variable `SCHEMA`) :
+Schéma relationnel complet (défini dans `src/clarke_kpi/bdd/connexion.py`, variable `SCHEMA`) :
 
 ```mermaid
 erDiagram
@@ -376,7 +376,7 @@ dernier statut connu de ses événements — cycle de vie 89) s'affiche sous
 forme d'étiquette colorée dans la liste des dossiers (`evenements.html`,
 carte) et dans l'en-tête de l'écran du dossier (`dossier_detail.html`, à
 côté de l'étiquette « État »). La classe CSS est choisie par le filtre
-Jinja2 `classe_statut` (`src/kpi/web/routes.py`), ce qui centralise la
+Jinja2 `classe_statut` (`src/clarke_kpi/web/routes.py`), ce qui centralise la
 règle :
 
 | Statut | Classe | Couleurs (palette officielle) |
@@ -405,7 +405,7 @@ L'onglet de navigation vers « / » est libellé « Dossiers » (anciennement
 « Evénements ») ; routes et identifiants internes sont inchangés.
 
 La classe CSS est choisie par le filtre Jinja2 `classe_etat_dossier`
-(`src/kpi/web/routes.py`, même mécanisme que `classe_statut`) à partir
+(`src/clarke_kpi/web/routes.py`, même mécanisme que `classe_statut`) à partir
 des champs de la carte (`ferme`, `etat`, signaux) — aucune requête SQL
 supplémentaire :
 
@@ -488,7 +488,7 @@ flowchart LR
 Points clés :
 
 - **Cascade complète** (`DossierRepository.supprimer()` dans
-  `src/kpi/bdd/modeles.py`) : le dossier **et tous ses événements**
+  `src/clarke_kpi/bdd/modeles.py`) : le dossier **et tous ses événements**
   sont supprimés dans la même transaction. La personne est conservée.
   Des événements détachés seraient reconstruits en dossier au
   démarrage suivant par `rattacher_orphelins()` (R1-R7) : la cascade
@@ -523,9 +523,9 @@ trois niveaux, du dépôt à l'interface :
 
 | Niveau | Emplacement | Effet |
 |---|---|---|
-| Dépôt | `SuiviRepository.supprimer()` (`src/kpi/bdd/modeles.py`) | `ValueError` si l'événement est le seul de son dossier ; garde via `SuiviRepository.compter_par_dossier()` (COUNT, index `idx_suivi_dossier`) |
+| Dépôt | `SuiviRepository.supprimer()` (`src/clarke_kpi/bdd/modeles.py`) | `ValueError` si l'événement est le seul de son dossier ; garde via `SuiviRepository.compter_par_dossier()` (COUNT, index `idx_suivi_dossier`) |
 | Confirmation | `page_supprimer()` + `confirmation_suppression.html` | plus de bouton « Oui, supprimer » : la page explique la règle et propose le retour contextuel (108) |
-| POST | `supprimer_evenement()` (`src/kpi/web/routes.py`) | refus du POST forgé → redirection `/dossier/{id}?erreur=…`, bandeau d'erreur de `dossier_detail.html` |
+| POST | `supprimer_evenement()` (`src/clarke_kpi/web/routes.py`) | refus du POST forgé → redirection `/dossier/{id}?erreur=…`, bandeau d'erreur de `dossier_detail.html` |
 
 ```mermaid
 flowchart LR
@@ -596,7 +596,7 @@ Points clés :
 #### 📄 Paginateur dupliqué en haut et en bas (95)
 
 La barre de pagination de la liste des dossiers (5 dates par page,
-`page_evenements` dans `src/kpi/web/routes.py`) s'affiche désormais
+`page_evenements` dans `src/clarke_kpi/web/routes.py`) s'affiche désormais
 **en haut et en bas** de la liste. Le bloc `<nav class="pagination">`
 vit dans une **macro Jinja2** (`paginateur()`) définie dans
 `evenements.html` et appelée deux fois — une copie HTML dupliquée à la
@@ -708,7 +708,7 @@ de la base (`BaseDonnees._migrer_schema()`), idempotente :
    même que la table `detail_prestation`.
 
 Un second démarrage ne modifie rien. Le retour arrière reste la
-restauration d'une copie du fichier `kpi.sqlite3` — depuis la demande
+restauration d'une copie du fichier `clarke-kpi.sqlite3` — depuis la demande
 110, une sauvegarde horodatée est créée automatiquement avant toute
 modification effective (voir
 [sauvegarde-bdd.md](sauvegarde-bdd.md)). L'import initial
@@ -751,7 +751,7 @@ class Indicateur:
 ```
 
 Les indicateurs implémentés (registre `REGISTRE_INDICATEURS` dans
-`src/kpi/kpi/indicateurs.py`) :
+`src/clarke_kpi/kpi/indicateurs.py`) :
 
 | Indicateur | Classe | Règle |
 |---|---|---|

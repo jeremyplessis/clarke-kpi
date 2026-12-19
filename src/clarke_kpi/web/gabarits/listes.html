@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block titre %}Clarke KPI — listes{% endblock %}
+{% set onglet_actif = "listes" %}
+
+{% block contenu %}
+
+{% if message_erreur %}
+<div class="bandeau bandeau-erreur">{{ message_erreur }}</div>
+{% elif message %}
+<div class="bandeau bandeau-succes">{{ message }}</div>
+{% endif %}
+
+<div class="carte">
+  <h2 class="section">Valeurs des listes déroulantes</h2>
+  <p class="aide">
+    Ces valeurs alimentent les listes du formulaire de saisie. Retirer une
+    valeur la retire des listes proposées à la saisie. <strong>Une valeur
+    utilisée par au moins un événement ne peut pas être retirée.</strong>
+    Elle peut être remise dans la liste à tout moment en la réajoutant.
+  </p>
+
+  {% for _liste in listes %}
+  <div class="bloc-liste">
+    <h3>{{ _liste.libelle }}</h3>
+    {% if _liste.cle == "prestation" %}
+    {# Section Prestations (125) : une ligne par prestation, colonnes
+       Nom / Détails (« non défini » si absent) / Utilisée par, avec
+       correction (✏️) et retrait par ligne. #}
+    {% if _liste.valeurs %}
+    <div class="defilement">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nom</th>
+            <th scope="col">Détails</th>
+            <th scope="col">Utilisée par</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for _valeur in _liste.valeurs %}
+          <tr>
+            <td>{{ _valeur.nom }}{% if _valeur.obligatoire %}
+              <span class="badge badge-obligatoire">obligatoire</span>
+              {% endif %}</td>
+            <td>{{ _valeur.detail_affiche }}</td>
+            <td>
+              {% if _valeur.utilisation %}
+              {{ _valeur.utilisation }} événement(s)
+              {% else %}
+              <span class="encre-doux">aucun événement</span>
+              {% endif %}
+            </td>
+            <td class="actions-ligne">
+              {# L'icône ✏️ ouvre l'écran de correction de la prestation,
+                 à côté du bouton « Retirer » (125). #}
+              <a class="modifier-prestation"
+                 href="/listes/prestation/modifier?nom={{ _valeur.nom | urlencode }}&amp;detail={{ (_valeur.detail or '') | urlencode }}"
+                 aria-label="Corriger la prestation {{ _valeur.libelle }}"
+                 title="Corriger la prestation {{ _valeur.libelle }}">✏️</a>
+              <form class="en-ligne" method="post" action="/listes/retirer">
+                <input type="hidden" name="table" value="prestation">
+                <input type="hidden" name="ancienne" value="{{ _valeur.nom }}">
+                <input type="hidden" name="detail"
+                       value="{{ _valeur.detail or '' }}">
+                <button type="submit" class="secondaire discret-bouton"
+                        {% if _valeur.obligatoire %}disabled
+                        title="Valeur obligatoire pour le fonctionnement de l'application : retrait impossible"
+                        {% elif _valeur.utilisation %}disabled
+                        title="Valeur utilisée par {{ _valeur.utilisation }} événement(s) : retrait impossible"{% endif %}>
+                  Retirer
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="vide">Cette liste est vide pour l'instant.</p>
+    {% endif %}
+    {# Ajout décomposé (125) : nom requis, détail optionnel — le champ
+       fusionné « Nom — Détail » a disparu. #}
+    <form class="en-ligne ajout-liste" method="post" action="/listes/ajouter">
+      <input type="hidden" name="table" value="prestation">
+      <input type="text" name="valeur" required
+             placeholder="Nom (ex. Mariage, Séance)"
+             aria-label="Nouveau nom de prestation">
+      <input type="text" name="detail"
+             placeholder="Détail (ex. Famille, Nouveau-né)"
+             aria-label="Détail facultatif de la prestation">
+      <button type="submit" class="secondaire">Ajouter</button>
+    </form>
+    <p class="aide">
+      Une prestation est la combinaison d'un nom et d'un détail :
+      « Séance » et « Grossesse » créent la prestation
+      « Séance — Grossesse » ; un champ détail vide crée la prestation
+      sans détail. « non défini » affiché dans la colonne Détails
+      signifie l'absence de détail : le choisir à la correction
+      supprime le détail, et il ne se retire ni ne se renomme jamais.
+    </p>
+    {% else %}
+    {% if _liste.valeurs %}
+    <div class="defilement">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Valeur</th>
+            <th scope="col">Utilisée par</th>
+            <th scope="col">Renommer en</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for _valeur in _liste.valeurs %}
+          <tr>
+            <td>{{ _valeur.nom }}{% if _valeur.obligatoire %}
+              <span class="badge badge-obligatoire">obligatoire</span>
+              {% endif %}</td>
+            <td>
+              {% if _valeur.utilisation %}
+              {{ _valeur.utilisation }} événement(s)
+              {% else %}
+              <span class="encre-doux">aucun événement</span>
+              {% endif %}
+            </td>
+            <td class="actions-ligne">
+              <form class="en-ligne" method="post" action="/listes/renommer">
+                <input type="hidden" name="table" value="{{ _liste.cle }}">
+                <input type="hidden" name="ancienne" value="{{ _valeur.nom }}">
+                <input type="text" name="nouvelle" placeholder="Nouveau nom"
+                       aria-label="Nouveau nom pour {{ _valeur.nom }}">
+                <button type="submit" class="secondaire">Renommer</button>
+              </form>
+              <form class="en-ligne" method="post" action="/listes/retirer">
+                <input type="hidden" name="table" value="{{ _liste.cle }}">
+                <input type="hidden" name="ancienne" value="{{ _valeur.nom }}">
+                <button type="submit" class="secondaire discret-bouton"
+                        {% if _valeur.obligatoire %}disabled
+                        title="Valeur obligatoire pour le fonctionnement de l'application : retrait impossible"
+                        {% elif _valeur.utilisation %}disabled
+                        title="Valeur utilisée par {{ _valeur.utilisation }} événement(s) : retrait impossible"{% endif %}>
+                  Retirer
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="vide">Cette liste est vide pour l'instant.</p>
+    {% endif %}
+    <form class="en-ligne ajout-liste" method="post" action="/listes/ajouter">
+      <input type="hidden" name="table" value="{{ _liste.cle }}">
+      <input type="text" name="valeur" placeholder="Nouvelle valeur…"
+             aria-label="Nouvelle valeur pour {{ _liste.libelle }}">
+      <button type="submit" class="secondaire">Ajouter</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="carte">
+  <h2 class="section">Seuils d'inactivité des dossiers</h2>
+  <p class="aide">
+    Ces deux délais pilotent les alertes de la liste des dossiers :
+    surbrillance « sans mouvement » et badge « candidat au ghosting ».
+    Un dossier fermé n'alerte plus.
+  </p>
+  <form method="post" action="/listes/parametres" class="filtres">
+    <label for="seuil_alerte_jours">Sans mouvement après (jours)</label>
+    <input type="number" id="seuil_alerte_jours" name="seuil_alerte_jours"
+           min="1" value="{{ parametres.seuil_alerte_jours }}" required>
+    <label for="seuil_inactivite_jours">Candidat ghosting après (jours)</label>
+    <input type="number" id="seuil_inactivite_jours"
+           name="seuil_inactivite_jours" min="1"
+           value="{{ parametres.seuil_inactivite_jours }}" required>
+    <button type="submit" class="secondaire">Enregistrer</button>
+  </form>
+</div>
+
+{% endblock %}

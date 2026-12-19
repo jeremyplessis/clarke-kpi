@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block titre %}Clarke KPI — nouveau dossier{% endblock %}
+{% set onglet_actif = "evenements" %}
+
+{% macro champ_select(_nom, _libelle, _options, _valeur, _defaut='') %}
+<div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
+  <label for="{{ _nom }}">{{ _libelle }}</label>
+  <select id="{{ _nom }}" name="{{ _nom }}"{% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
+    {% if not _defaut %}<option value="">—</option>{% endif %}
+    {% for _option in _options %}
+    <option value="{{ _option }}" {% if _option == _valeur %}selected{% endif %}>{{ _option }}</option>
+    {% endfor %}
+    {% if _valeur and _valeur not in _options %}
+    <option value="{{ _valeur }}" selected>{{ _valeur }}</option>
+    {% endif %}
+  </select>
+  {% if erreurs is defined and erreurs.get(_nom) %}
+  <p class="message-erreur">{{ erreurs[_nom] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block contenu %}
+
+<div class="carte">
+  <div class="entete-formulaire">
+    <h2 class="section">Nouveau dossier</h2>
+    <a class="discret" href="/">Fermer</a>
+  </div>
+
+  {% if erreurs is defined and erreurs %}
+  <div class="bandeau bandeau-erreur">
+    Le dossier n'a pas été créé : corrigez les champs signalés ci-dessous.
+  </div>
+  {% endif %}
+
+  <form method="post" action="/dossier" novalidate>
+
+    <fieldset>
+      <legend>Personne</legend>
+      <div class="grille">
+        <div class="{% if erreurs is defined and erreurs.get('personne') %}champ-erreur{% endif %}">
+          <label for="personne">Nom</label>
+          <input type="text" id="personne" name="personne" list="personnes"
+                 value="{{ valeurs.personne }}" required autocomplete="off">
+          <datalist id="personnes">
+            {% for _personne in personnes %}
+            <option value="{{ _personne }}"></option>
+            {% endfor %}
+          </datalist>
+          <p class="aide">Une personne connue sera reconnue et ses informations remontent automatiquement.</p>
+          {% if erreurs is defined and erreurs.get('personne') %}
+          <p class="message-erreur">{{ erreurs.personne }}</p>
+          {% endif %}
+        </div>
+        <div class="{% if erreurs is defined and erreurs.get('telephone') %}champ-erreur{% endif %}">
+          <label for="telephone">Téléphone</label>
+          <input type="tel" id="telephone" name="telephone"
+                 value="{{ valeurs.telephone }}" autocomplete="off">
+          <p class="aide">Remontent automatiquement pour une personne connue ; pris en compte à l'enregistrement.</p>
+          {% if erreurs is defined and erreurs.get('telephone') %}
+          <p class="message-erreur">{{ erreurs.telephone }}</p>
+          {% endif %}
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email"
+                 value="{{ valeurs.email }}" autocomplete="off">
+          <p class="aide">Remontent automatiquement pour une personne connue ; pris en compte à l'enregistrement.</p>
+        </div>
+        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
+        <p class="aide">Remonte automatiquement (statut dérivé) pour une personne connue ; alimente le premier événement.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Prestation</legend>
+      {# Déroulante unique (125) : chaque prestation porte son libellé
+         calculé — « Nom — Détails » si les deux sont définis, « Nom »
+         seul sinon. #}
+      {{ champ_select('prestation', 'Prestation', referentiels.prestation, valeurs.prestation, defauts.prestation) }}
+      <p class="aide">Une prestation absente de la liste se crée depuis
+      la page « Listes ».</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Premier événement (obligatoire)</legend>
+      <div class="grille">
+        <div class="{% if erreurs is defined and erreurs.get('date') %}champ-erreur{% endif %}">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="date" value="{{ valeurs.date }}" required>
+          {% if erreurs is defined and erreurs.get('date') %}
+          <p class="message-erreur">{{ erreurs.date }}</p>
+          {% endif %}
+        </div>
+        {{ champ_select('action_public', 'Action du contact', referentiels.action_contact, valeurs.action_public, defauts.action_public) }}
+        {{ champ_select('canal', 'Canal du contact', referentiels.canal, valeurs.canal, defauts.canal) }}
+        {{ champ_select('provenance', 'Provenance', referentiels.provenance, valeurs.provenance, defauts.provenance) }}
+        {{ champ_select('action_photographe', 'Action de la photographe', referentiels.action_photographe, valeurs.action_photographe, defauts.action_photographe) }}
+        {{ champ_select('canal2', 'Canal de réponse', referentiels.canal, valeurs.canal2, defauts.canal2) }}
+      </div>
+      <label for="commentaire">Commentaire</label>
+      <textarea id="commentaire" name="commentaire">{{ valeurs.commentaire }}</textarea>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="primaire">Créer le dossier</button>
+      <a class="discret" href="/">Tout effacer</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="personnes-connues">{{ personnes_connues | tojson }}</script>
+<script>
+  (function () {
+    "use strict";
+    var donnees = JSON.parse(
+      document.getElementById("personnes-connues").textContent
+    );
+    var cle = function (valeur) {
+      return valeur.normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, "");
+    };
+    var champNom = document.getElementById("personne");
+    var champTelephone = document.getElementById("telephone");
+    var champEmail = document.getElementById("email");
+    var champStatut = document.getElementById("statut_contact");
+    var remonte = function () {
+      var _cle = cle(champNom.value);
+      var _personne = null;
+      for (var _i = 0; _i < donnees.length; _i++) {
+        if (donnees[_i].cle === _cle) {
+          _personne = donnees[_i];
+          break;
+        }
+      }
+      if (_personne) {
+        champTelephone.value = _personne.telephone;
+        champEmail.value = _personne.email;
+        if (_personne.statut) {
+          if (!champStatut.querySelector(
+            'option[value="' + _personne.statut + '"]'
+          )) {
+            var _option = document.createElement("option");
+            _option.value = _personne.statut;
+            _option.textContent = _personne.statut;
+            champStatut.appendChild(_option);
+          }
+          champStatut.value = _personne.statut;
+        } else {
+          // Plus d'option vide sur le statut (133) : retomber sur la
+          // valeur par défaut « prospect » portée par data-defaut.
+          champStatut.value = champStatut.dataset.defaut || "";
+        }
+      } else {
+        champTelephone.value = "";
+        champEmail.value = "";
+        champStatut.value = champStatut.dataset.defaut || "";
+      }
+    };
+    champNom.addEventListener("input", remonte);
+  })();
+</script>
+{% endblock %}

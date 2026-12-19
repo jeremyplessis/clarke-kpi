@@ -7,7 +7,7 @@ impossibles à retirer.
 
 ## 📇 Le catalogue
 
-Il est défini une seule fois, dans `src/kpi/bdd/obligatoires.py`
+Il est défini une seule fois, dans `src/clarke_kpi/bdd/obligatoires.py`
 (`VALEURS_OBLIGATOIRES`), sous la forme `(table, rôle, nom, détail)` :
 
 | Table | Rôle | Valeur |
@@ -215,8 +215,11 @@ l'option vide « — » disparaît de ces listes, et l'enregistrement
 stocke la valeur explicitement (plus de colonne NULL silencieuse pour
 ces champs). L'« Action du contact » présente « Demande » et l'«
 Action de la photographe » « Réponse », chacune résolue par identité.
-Le **Statut** garde « — » (deux valeurs obligatoires) : seule
-exception, il présente tout de même « prospect » sur « + Dossier ».
+Le **Statut**, bien que portant deux valeurs obligatoires, présente
+lui aussi le statut obligatoire « prospect » par défaut et perd son
+option vide « — », sur « + Dossier » comme sur la modification d'un
+dossier : le vide n'y signifie plus « ne pas toucher au statut
+stocké ».
 
 ```mermaid
 flowchart LR
@@ -253,10 +256,11 @@ Points d'implémentation :
   du catalogue — un renommage libre de l'utilisatrice est respecté —
   et la passe 142 (voir ci-dessous) traite l'ancienne table
   `action` ;
-- le Statut de « + Dossier » présente « prospect » par défaut
-  (résolu par identité) ; la modification d'un dossier normalise
-  uniquement la prestation : un statut vide y signifie « ne pas
-  toucher au statut ».
+- le Statut présente « prospect » par défaut (résolu par identité)
+  sur « + Dossier » comme sur la modification d'un dossier ; la
+  normalisation défensive d'un POST forgé couvre la prestation et le
+  statut sur la modification d'un dossier — la règle du passage
+  client définitif (117) reste vérifiée après normalisation.
 
 ## 🔁 Interactions avec les autres mécanismes
 

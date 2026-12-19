@@ -22,8 +22,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté
-from kpi.bdd.modeles import DossierRepository  # noqa: E402
+from clarke_kpi.bdd.connexion import (  # noqa: E402 - chemin ajusté
+    NOM_BASE_PAR_DEFAUT,
+    BaseDonnees,
+)
+from clarke_kpi.bdd.modeles import DossierRepository  # noqa: E402
 
 
 def main() -> int:
@@ -38,8 +41,8 @@ def main() -> int:
     _analyseur.add_argument(
         "base",
         nargs="?",
-        default="kpi.sqlite3",
-        help="chemin du fichier de base (défaut : kpi.sqlite3)",
+        default=NOM_BASE_PAR_DEFAUT,
+        help=f"chemin du fichier de base (défaut : {NOM_BASE_PAR_DEFAUT})",
     )
     _analyseur.add_argument(
         "--dry-run",

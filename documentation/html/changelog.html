@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>📜 CHANGELOG - KPI</title>
+<title>📜 CHANGELOG - Clarke KPI</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,10 +130,64 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>📜 CHANGELOG - KPI</h1>
+<h1>📜 CHANGELOG - Clarke KPI</h1>
 <p><em>Outil de saisie d'activité et de restitution des KPI pour entrepreneurs individuels</em></p>
-<p>Ce fichier retrace les évolutions du projet <strong>KPI</strong> de manière claire et accessible.
+<p>Ce fichier retrace les évolutions du projet <strong>Clarke KPI</strong> de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.</p>
+<hr />
+<h2>🚧 <strong>À venir</strong></h2>
+<h3>✨ Nouvelles fonctionnalités</h3>
+<ul>
+<li><strong>Tri alphabétique des listes</strong> : Dans tous les formulaires (« +Dossier », « Modifier un dossier », « Ajouter / Modifier un événement »), les listes déroulantes (Statut, Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe, Canal de réponse) sont désormais triées par ordre alphabétique 🔤
+  <em>Le tri ignore la casse et les accents : « Échantillon » est rangé avec les « E… » et « Instagram » avec les « I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent toujours telles qu'enregistrées, et les prestations « Nom — Détails » sont triées par nom puis par détail</em></li>
+</ul>
+<h4>:file_folder: Fichiers impactés</h4>
+<ul>
+<li><code>src/clarke_kpi/bdd/modeles.py</code></li>
+<li><code>tests/test_bdd.py</code></li>
+<li><code>documentation/utilisateur/saisie-suivi.md</code></li>
+<li><code>openspec/specs/tri-listes/spec.md</code>, <code>openspec/changes/archive/2026-12-19-feat-155-tri-listes-alphabetique-jplessis/</code></li>
+</ul>
+<h4>:ticket: US concernées</h4>
+<ul>
+<li>us-155</li>
+</ul>
+<h3>🐛 Corrections de bugs</h3>
+<ul>
+<li><strong>Statut du dossier sans option vide</strong> : Dans le formulaire « ✏️ Modifier un dossier », la liste « Statut » ne propose plus la valeur vide « — », absente de l'onglet « Listes » 🧹
+  <em>La liste n'offre plus que les statuts existants (« prospect », « client ») : la valeur affichée existe toujours dans vos listes. Pour une personne sans statut enregistré, « prospect » est présélectionné — comme à la création d'un dossier — et une cliente garde toujours son statut « client », que le formulaire ne peut plus effacer par inadvertance. Le défaut suit vos renommages : si vous renommez « prospect » dans l'onglet « Listes », le formulaire présente automatiquement le nouveau nom</em></li>
+</ul>
+<h4>:file_folder: Fichiers impactés</h4>
+<ul>
+<li><code>src/clarke_kpi/web/gabarits/modifier_dossier.html</code>, <code>src/clarke_kpi/web/routes.py</code></li>
+<li><code>tests/test_web.py</code></li>
+<li><code>documentation/technique/valeurs-obligatoires.md</code>, <code>documentation/utilisateur/saisie-suivi.md</code></li>
+<li><code>openspec/specs/valeurs-obligatoires/spec.md</code>, <code>openspec/changes/archive/2026-12-19-modif-dossier-statut-personne/</code></li>
+</ul>
+<h4>:ticket: US concernées</h4>
+<ul>
+<li>
+<p>(aucune US : demande et branche sans numéro d'US)</p>
+</li>
+<li>
+<p><strong>Renommage de l'application en clarke-kpi</strong> : L'application s'appelle désormais <strong>Clarke KPI</strong> 🏷️
+  <em>Le paquet, la commande, le lanceur (<code>Clarke-KPI.command</code>), la base de données (<code>clarke-kpi.sqlite3</code>) et toutes les fenêtres de l'application portent le nouveau nom. Au premier lancement qui suit la mise à jour, votre base de données existante <code>kpi.sqlite3</code> est renommée automatiquement en <code>clarke-kpi.sqlite3</code> : aucune manipulation, aucune perte de données, aucun doublon. Le dépôt GitHub devient <code>clarke-kpi</code> (redirection automatique de l'ancienne adresse)</em></p>
+</li>
+</ul>
+<h4>:file_folder: Fichiers impactés</h4>
+<ul>
+<li><code>Clarke-KPI.command</code> (ex <code>KPI.command</code>)</li>
+<li><code>pyproject.toml</code>, <code>uv.lock</code>, <code>.gitignore</code></li>
+<li><code>src/clarke_kpi/</code> (ex <code>src/kpi/</code>), en particulier <code>bdd/connexion.py</code> (migration de la base), <code>web/routes.py</code> et les gabarits (libellés « Clarke KPI »)</li>
+<li><code>outils/import_initial.py</code>, <code>outils/rattacher_dossiers.py</code></li>
+<li><code>tests/</code> (<code>test_lanceur.py</code>, <code>test_bdd.py</code>, <code>test_web.py</code>, <code>test_version.py</code>…)</li>
+<li><code>README.md</code>, <code>AGENTS.md</code></li>
+<li><code>documentation/technique/</code>, <code>documentation/utilisateur/</code>, <code>documentation/html/</code></li>
+</ul>
+<h4>:ticket: US concernées</h4>
+<ul>
+<li>us-137</li>
+</ul>
 <hr />
 <h2>🎉 <strong>1.2.1</strong> <em>(18 décembre 2026)</em></h2>
 <h3>✨ Nouvelles fonctionnalités</h3>

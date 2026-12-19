@@ -131,11 +131,11 @@ img {
 <body>
 <main class="contenu">
 <h1>✍️ Guide : saisir le suivi d'activité</h1>
-<p>Ce guide explique comment utiliser l'écran de saisie de l'application KPI, qui
+<p>Ce guide explique comment utiliser l'écran de saisie de l'application Clarke KPI, qui
 remplace la saisie manuelle dans le classeur Excel. Il ne suppose aucune
 connaissance technique.</p>
 <h2>▶️ Démarrer l'application</h2>
-<p>Double-cliquez sur le fichier <strong><code>KPI.command</code></strong> à la racine du projet : le lanceur
+<p>Double-cliquez sur le fichier <strong><code>Clarke-KPI.command</code></strong> à la racine du projet : le lanceur
 met l'application à jour si besoin (et prépare automatiquement son environnement,
 même si uv doit encore être installé ou si le dossier du projet a été déplacé),
 puis ouvre automatiquement votre navigateur sur l'écran de saisie.</p>
@@ -145,7 +145,7 @@ puis ouvre automatiquement votre navigateur sur l'écran de saisie.</p>
 <li>Pour arrêter l'application : fermez la fenêtre du Terminal.</li>
 </ul>
 <h3>🧭 L'en-tête de chaque page</h3>
-<p>Chaque page porte le même en-tête : le titre <strong>Suivi d'activité</strong>, suivi du
+<p>Chaque page porte le même en-tête : le titre <strong>Clarke KPI</strong>, suivi du
 numéro de version entre parenthèses — par exemple
 <code>(v1.2.3 - changements · documentation)</code>. Deux liens y sont attachés :</p>
 <ul>
@@ -159,12 +159,12 @@ numéro de version entre parenthèses — par exemple
 pour découvrir les nouveautés ; en cas de doute sur une manipulation,
 « documentation » vous ramène au bon guide sans chercher.</p>
 <p>💡 <strong>Sauvegarde</strong> : pour sauvegarder vos données, il suffit de copier le fichier
-<code>kpi.sqlite3</code> (à la racine du projet) — il contient tout le suivi.</p>
+<code>clarke-kpi.sqlite3</code> (à la racine du projet) — il contient tout le suivi.</p>
 </blockquote>
 <h2>✍️ Le suivi, organisé par dossier</h2>
 <p><strong>Parcours de saisie, étape par étape</strong> :</p>
 <pre class="mermaid">flowchart TD
-    A[&quot;🏠 Double-clic sur KPI.command&lt;br/&gt;le navigateur s'ouvre sur les dossiers&quot;] --&gt; B[&quot;👀 Voir la liste des dossiers&quot;]
+    A[&quot;🏠 Double-clic sur Clarke-KPI.command&lt;br/&gt;le navigateur s'ouvre sur les dossiers&quot;] --&gt; B[&quot;👀 Voir la liste des dossiers&quot;]
     B --&gt; C[&quot;➕ Cliquer sur « + Dossier »&quot;]
     C --&gt; D[&quot;📝 Renseigner personne,&lt;br/&gt;prestation, premier événement&quot;]
     D --&gt; E{&quot;Tout est correct ?&quot;}
@@ -637,6 +637,12 @@ tous ses événements disparaissent ensemble, après confirmation.</p>
 <p>La page « Listes » (lien « Listes » dans la barre de navigation en haut de page)
 permet de maintenir les valeurs des listes déroulantes : statuts, prestations,
 actions, canaux, provenances.</p>
+<p>📑 <strong>Ordre des listes</strong> : partout dans l'application (+Dossier, Modifier le
+dossier, Modifier un événement), les listes déroulantes sont triées par
+<strong>ordre alphabétique</strong> — sans tenir compte de la casse ni des accents.
+« Échantillon » est ainsi rangé avec les « E… » et « Instagram » avec les
+« I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent
+toujours telles qu'enregistrées.</p>
 <p>La section <strong>« Prestations »</strong> affiche <strong>une ligne par prestation</strong>, en
 colonnes décomposées : <strong>Nom</strong> (ex. Mariage, Séance), <strong>Détails</strong>
 (ex. Famille, Nouveau-né — « <strong>non défini</strong> » quand la prestation
@@ -721,9 +727,8 @@ des formulaires) :</p>
   contact</strong> présente « Demande » et l'<strong>Action de la photographe</strong>
   « Réponse » : enregistrer sans y toucher consigne le geste le plus
   courant. Le <strong>Statut</strong> présente <strong>« prospect »</strong> par défaut à la
-  création d'un dossier ; seul le formulaire de modification d'un
-  dossier garde son tiret « — » sur le statut (le vide y signifie
-  « ne pas toucher au statut ») ;</li>
+  création d'un dossier comme dans le formulaire de modification —
+  aucune liste ne propose plus de tiret « — » ;</li>
 <li>à la première ouverture de la base après cette mise à jour, la
   liste des actions est <strong>séparée en deux</strong> : « Actions du contact »
   et « Actions de la photographe ». Chaque valeur rejoint la liste de
@@ -750,7 +755,7 @@ des formulaires) :</p>
 </pre>
 <h2>🔒 Garanties et sécurité</h2>
 <ul>
-<li>les données sont enregistrées dans le fichier <code>kpi.sqlite3</code> au moment même de
+<li>les données sont enregistrées dans le fichier <code>clarke-kpi.sqlite3</code> au moment même de
   l'enregistrement : une coupure de courant ne perd pas une saisie validée ;</li>
 <li>les textes saisis (commentaires, noms) sont affichés tels quels sans jamais être
   interprétés comme du code ;</li>

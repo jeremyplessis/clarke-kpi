@@ -1,9 +1,9 @@
-"""Tests de la cohérence du numéro de version du package kpi.
+"""Tests de la cohérence du numéro de version du package clarke-kpi.
 
 Valeurs témoins : la version du package est dérivée des tags git par
 setuptools-scm (schéma ``post-release``). Les métadonnées du package
 installé doivent donc rapporter une version non nulle, cohérente avec
-``kpi.__version__`` affichée dans l'interface utilisateur.
+``clarke_kpi.__version__`` affichée dans l'interface utilisateur.
 """
 
 import unittest
@@ -11,27 +11,27 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as version_package
 from pathlib import Path
 
-import kpi
+import clarke_kpi
 
 #: Racine du projet (là où se trouve le pyproject.toml).
 RACINE_PROJET = Path(__file__).resolve().parents[1]
 
 
 class TestVersion(unittest.TestCase):
-    """Cohérence de kpi.__version__ et des métadonnées du package."""
+    """Cohérence de clarke_kpi.__version__ et des métadonnées du package."""
 
     def test_version_non_vide(self) -> None:
         """__version__ est une chaîne non vide, non réduite au bug 0.0.0."""
-        self.assertIsInstance(kpi.__version__, str)
-        self.assertTrue(kpi.__version__)
-        self.assertNotEqual(kpi.__version__, "0.0.0")
+        self.assertIsInstance(clarke_kpi.__version__, str)
+        self.assertTrue(clarke_kpi.__version__)
+        self.assertNotEqual(clarke_kpi.__version__, "0.0.0")
 
     def test_version_coherente_avec_metadonnees(self) -> None:
         """__version__ et la métadonnée du package partagent la même base.
 
         Valeur témoin calculée à la main : une fois le package
         (ré)installé, la métadonnée vaut par ex. ``1.0.0.post23`` ;
-        ``kpi.__version__`` doit alors soit lui être identique, soit
+        ``clarke_kpi.__version__`` doit alors soit lui être identique, soit
         partager le même préfixe ``X.Y.Z`` dérivé du même tag git.
 
         Si la métadonnée vaut encore ``0.0.0``, l'installation date
@@ -39,19 +39,19 @@ class TestVersion(unittest.TestCase):
         ignoré, la réinstallation du package doit l'actualiser.
         """
         try:
-            _meta = version_package("kpi")
+            _meta = version_package("clarke-kpi")
         except PackageNotFoundError:
-            self.skipTest("package kpi non installé")
+            self.skipTest("package clarke-kpi non installé")
         if _meta == "0.0.0":
             self.skipTest(
                 "métadonnées obsolètes (0.0.0) : réinstaller le package"
             )
         self.assertTrue(
-            kpi.__version__ == _meta
-            or kpi.__version__.startswith(_meta + "."),
+            clarke_kpi.__version__ == _meta
+            or clarke_kpi.__version__.startswith(_meta + "."),
             msg=(
-                "kpi.__version__ ({}) incohérente avec les métadonnées"
-                " ({})".format(kpi.__version__, _meta)
+                "clarke_kpi.__version__ ({}) incohérente avec les métadonnées"
+                " ({})".format(clarke_kpi.__version__, _meta)
             ),
         )
 
