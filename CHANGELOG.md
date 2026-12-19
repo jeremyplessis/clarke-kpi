@@ -9,6 +9,22 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ## 🚧 **À venir**
 
+### ✨ Nouvelles fonctionnalités
+
+- **Tri alphabétique des listes** : Dans tous les formulaires (« +Dossier », « Modifier un dossier », « Ajouter / Modifier un événement »), les listes déroulantes (Statut, Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe, Canal de réponse) sont désormais triées par ordre alphabétique 🔤
+  *Le tri ignore la casse et les accents : « Échantillon » est rangé avec les « E… » et « Instagram » avec les « I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent toujours telles qu'enregistrées, et les prestations « Nom — Détails » sont triées par nom puis par détail*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/bdd/modeles.py`
+- `tests/test_bdd.py`
+- `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/tri-listes/spec.md`, `openspec/changes/archive/2026-12-19-feat-155-tri-listes-alphabetique-jplessis/`
+
+#### :ticket: US concernées
+
+- us-155
+
 ### 🐛 Corrections de bugs
 
 - **Statut du dossier sans option vide** : Dans le formulaire « ✏️ Modifier un dossier », la liste « Statut » ne propose plus la valeur vide « — », absente de l'onglet « Listes » 🧹

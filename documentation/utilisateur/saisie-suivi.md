@@ -473,6 +473,13 @@ La page « Listes » (lien « Listes » dans la barre de navigation en haut de p
 permet de maintenir les valeurs des listes déroulantes : statuts, prestations,
 actions, canaux, provenances.
 
+📑 **Ordre des listes** : partout dans l'application (+Dossier, Modifier le
+dossier, Modifier un événement), les listes déroulantes sont triées par
+**ordre alphabétique** — sans tenir compte de la casse ni des accents.
+« Échantillon » est ainsi rangé avec les « E… » et « Instagram » avec les
+« I… », quel que soit le mode de saisie d'origine. Les valeurs s'affichent
+toujours telles qu'enregistrées.
+
 La section **« Prestations »** affiche **une ligne par prestation**, en
 colonnes décomposées : **Nom** (ex. Mariage, Séance), **Détails**
 (ex. Famille, Nouveau-né — « **non défini** » quand la prestation

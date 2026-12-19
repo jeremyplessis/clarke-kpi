@@ -584,6 +584,47 @@ class TestReferentiels(unittest.TestCase):
             self._referentiels.ajouter("action_contact", "Relance")
         )
 
+    def test_tri_insensible_casse(self) -> None:
+        """Le tri alphabétique ignore la casse (D155)."""
+        self._referentiels.ajouter("canal", "Instagram")
+        self._referentiels.ajouter("canal", "bouche à oreille")
+        self._referentiels.ajouter("canal", "mail")
+        self.assertEqual(
+            self._referentiels.lister("canal"),
+            ["bouche à oreille", "canal non défini", "Instagram", "mail"],
+        )
+
+    def test_tri_insensible_accent(self) -> None:
+        """Le tri alphabétique ignore les accents (D155)."""
+        self._referentiels.ajouter("canal", "Échantillon")
+        self._referentiels.ajouter("canal", "Email")
+        self.assertEqual(
+            self._referentiels.lister("canal"),
+            ["canal non défini", "Email", "Échantillon"],
+        )
+        # La valeur d'origine est affichée inchangée.
+        self.assertIn("Échantillon", self._referentiels.lister("canal"))
+
+    def test_tri_prestation_couple(self) -> None:
+        """Le tri des couples ignore la casse sur nom puis détail (D155)."""
+        for _valeur in ("Séances", "Mariage", "séances"):
+            self._referentiels.obtenir_ou_creer("prestation", _valeur)
+        self._referentiels.ajouter_prestation(
+            "Séances", "grossesse"
+        )
+        self._referentiels.ajouter_prestation("Séances", "Famille")
+        self.assertEqual(
+            self._referentiels.lister("prestation"),
+            [
+                "Mariage",
+                "prestation non définie",
+                "Séances",
+                "séances",
+                "Séances — Famille",
+                "Séances — grossesse",
+            ],
+        )
+
 
 class TestRetraitValeurUtilisee(unittest.TestCase):
     """Tests du retrait d'une valeur de liste (demande D75).
