@@ -9,9 +9,9 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date
 
-from kpi.bdd import obligatoires
-from kpi.bdd.connexion import BaseDonnees
-from kpi.suivi import EvenementSuivi
+from clarke_kpi.bdd import obligatoires
+from clarke_kpi.bdd.connexion import BaseDonnees
+from clarke_kpi.suivi import EvenementSuivi
 
 #: Tables de référence autorisées (garde-fou contre l'injection SQL).
 TABLES_REFERENTIELLES = (

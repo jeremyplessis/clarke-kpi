@@ -1,8 +1,8 @@
 """Ouverture et initialisation de la base SQLite de l'application.
 
-La base est un simple fichier unique (par défaut ``kpi.sqlite3``) situé à côté
-de l'application : la sauvegarde de l'outil se réduit donc à la copie de ce
-fichier. Voir ``documentation/technique/architecture.md`` pour
+La base est un simple fichier unique (par défaut ``clarke-kpi.sqlite3``)
+situé à côté de l'application : la sauvegarde de l'outil se réduit donc à la
+copie de ce fichier. Voir ``documentation/technique/architecture.md`` pour
 le modèle de données complet.
 """
 
@@ -14,7 +14,45 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from kpi.bdd import obligatoires
+from clarke_kpi.bdd import obligatoires
+
+#: Nom du fichier de base par défaut de l'application.
+NOM_BASE_PAR_DEFAUT = "clarke-kpi.sqlite3"
+
+#: Ancien nom du fichier de base, migré au premier lancement (us-137).
+ANCIEN_NOM_BASE = "kpi.sqlite3"
+
+
+def renommer_ancienne_base(
+    _chemin: str | Path = NOM_BASE_PAR_DEFAUT,
+) -> bool:
+    """Renomme l'ancienne base ``kpi.sqlite3`` au nom actuel.
+
+    Au premier lancement qui suit le renommage de l'application, la base
+    existante (données réelles) doit être reprise telle quelle : un simple
+    renommage suffit, sans copie ni duplication. Rien n'est fait si la
+    base au nouveau nom existe déjà, si l'ancienne est absente, ou si un
+    chemin explicite autre que le nom par défaut est utilisé.
+
+    :param _chemin: chemin cible (nom par défaut par défaut).
+    :returns: ``True`` si le renommage a été effectué.
+    :raises OSError: si le renommage échoue (permissions, disque...).
+    """
+    _cible = Path(_chemin)
+    # L'ancienne base est cherchée À CÔTÉ de la cible, jamais dans le
+    # répertoire courant : un chemin cible explicite ne doit jamais
+    # déclencher un renommage ailleurs (us-137).
+    _ancien = _cible.parent / ANCIEN_NOM_BASE
+    if _cible.exists() or not _ancien.exists():
+        return False
+    try:
+        os.rename(_ancien, _cible)
+    except OSError as _erreur:
+        raise OSError(
+            f"Impossible de renommer {_ancien} en {_cible} : {_erreur}"
+        ) from _erreur
+    return True
+
 
 #: Schéma de la base : tables de référence, table principale et relevés GA.
 SCHEMA = """
@@ -203,9 +241,13 @@ class BaseDonnees:
     #: effective qui la déclenche (110).
     _SAUVEGARDES_PRIS: set[str] = set()
 
-    def __init__(self, _chemin: str | Path = "kpi.sqlite3") -> None:
+    def __init__(self, _chemin: str | Path = NOM_BASE_PAR_DEFAUT) -> None:
         """Ouvre la base, active les clés étrangères et crée le schéma."""
         self.chemin = Path(_chemin)
+        if self.chemin == Path(NOM_BASE_PAR_DEFAUT):
+            # Migration du nom de fichier (us-137) : uniquement pour la
+            # base par défaut, jamais pour un chemin explicite.
+            renommer_ancienne_base(self.chemin)
         _existant = self.chemin.exists()
         self.connexion = sqlite3.connect(self.chemin)
         self.connexion.row_factory = sqlite3.Row

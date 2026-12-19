@@ -4,6 +4,7 @@ Les tests portent sur des données synthétiques anonymisées : aucune donnée
 personne réelle n'est versionnée.
 """
 
+import os
 import sys
 import tempfile
 import unittest
@@ -14,9 +15,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kpi.bdd import obligatoires  # noqa: E402 - chemin ajusté pour les tests
-from kpi.bdd.connexion import BaseDonnees  # noqa: E402 - chemin ajusté pour les tests
-from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd import obligatoires  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.connexion import (  # noqa: E402 - chemin ajusté pour les tests
+    NOM_BASE_PAR_DEFAUT,
+    BaseDonnees,
+    renommer_ancienne_base,
+)
+from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
     TABLES_REFERENTIELLES,
     DossierRepository,
     GoogleAnalyticsRepository,
@@ -28,11 +33,11 @@ from kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tests
     ValeurObligatoireError,
     ValeurUtiliseeError,
 )
-from kpi.bdd.obligatoires import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.bdd.obligatoires import (  # noqa: E402 - chemin ajusté pour les tests
     ANCIENS_NOMS,
     VALEURS_OBLIGATOIRES,
 )
-from kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
 
 
 class TestBaseDonnees(unittest.TestCase):
@@ -167,6 +172,87 @@ class TestBaseDonnees(unittest.TestCase):
             finally:
                 _base.fermer()
             self.assertEqual(_noms, _noms2)
+
+
+class TestMigrationNomBase(unittest.TestCase):
+    """Tests de la migration du nom de fichier de base (us-137).
+
+    Au premier lancement qui suit le renommage de l'application en
+    « clarke-kpi », l'ancienne base ``kpi.sqlite3`` est renommée
+    ``clarke-kpi.sqlite3`` : mêmes données, aucun doublon.
+    """
+
+    def test_renommage_effectif(self) -> None:
+        """L'ancienne base seule est renommée, contenu intact."""
+        with tempfile.TemporaryDirectory() as _dossier:
+            _ancien = Path(_dossier) / "kpi.sqlite3"
+            _cible = Path(_dossier) / NOM_BASE_PAR_DEFAUT
+            _ancien.write_bytes(b"contenu-temoin")
+            self.assertTrue(renommer_ancienne_base(_cible))
+            self.assertFalse(_ancien.exists())
+            self.assertTrue(_cible.exists())
+            self.assertEqual(_cible.read_bytes(), b"contenu-temoin")
+
+    def test_cible_deja_presente_sans_renommage(self) -> None:
+        """La cible existante n'est jamais écrasée par l'ancienne."""
+        with tempfile.TemporaryDirectory() as _dossier:
+            _ancien = Path(_dossier) / "kpi.sqlite3"
+            _cible = Path(_dossier) / NOM_BASE_PAR_DEFAUT
+            _ancien.write_bytes(b"ancien")
+            _cible.write_bytes(b"actuel")
+            self.assertFalse(renommer_ancienne_base(_cible))
+            self.assertEqual(_ancien.read_bytes(), b"ancien")
+            self.assertEqual(_cible.read_bytes(), b"actuel")
+
+    def test_sans_ancienne_base_rien_a_faire(self) -> None:
+        """Ni ancienne base ni cible : aucun renommage, aucun fichier."""
+        with tempfile.TemporaryDirectory() as _dossier:
+            _cible = Path(_dossier) / NOM_BASE_PAR_DEFAUT
+            self.assertFalse(renommer_ancienne_base(_cible))
+            self.assertFalse(_cible.exists())
+
+    def test_ouverture_par_defaut_renomme_l_ancienne_base(self) -> None:
+        """BaseDonnees() sans argument migre l'ancienne base du répertoire."""
+        with tempfile.TemporaryDirectory() as _dossier:
+            _ancien = Path(_dossier) / "kpi.sqlite3"
+            _cible = Path(_dossier) / NOM_BASE_PAR_DEFAUT
+            _marqueur = sqlite3.connect(_ancien)
+            try:
+                _marqueur.execute("CREATE TABLE temoin (id INTEGER)")
+                _marqueur.commit()
+            finally:
+                _marqueur.close()
+            _repertoire_initial = os.getcwd()
+            os.chdir(_dossier)
+            try:
+                _base = BaseDonnees()
+                try:
+                    _tables = {
+                        _ligne["name"]
+                        for _ligne in _base.connexion.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table'"
+                        ).fetchall()
+                    }
+                finally:
+                    _base.fermer()
+            finally:
+                os.chdir(_repertoire_initial)
+            self.assertFalse(_ancien.exists())
+            self.assertTrue(_cible.exists())
+            self.assertIn("temoin", _tables)
+
+    def test_chemin_explicite_sans_migration(self) -> None:
+        """Un chemin explicite autre que le défaut n'est jamais touché."""
+        with tempfile.TemporaryDirectory() as _dossier:
+            _ancien = Path(_dossier) / "kpi.sqlite3"
+            _autre = Path(_dossier) / "autre.sqlite3"
+            _ancien.write_bytes(b"ancien")
+            _base = BaseDonnees(_autre)
+            try:
+                self.assertTrue(_autre.exists())
+            finally:
+                _base.fermer()
+            self.assertEqual(_ancien.read_bytes(), b"ancien")
 
 
 class TestCatalogueValeursObligatoires(unittest.TestCase):

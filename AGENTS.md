@@ -1,10 +1,10 @@
-# AGENTS.md - Projet KPI
+# AGENTS.md - Projet Clarke KPI
 
 Ce fichier décrit les conventions, l'architecture et les règles spécifiques à respecter lorsque tu travailles sur ce projet.
 
 ## Présentation du projet
 
-**KPI** est un outil de saisie d'activité et de restitution des indicateurs clés (KPI) destiné aux entrepreneurs individuels, spécifiquement développé pour Cécile Plessis Photographe.
+**Clarke KPI** est un outil de saisie d'activité et de restitution des indicateurs clés (KPI) destiné aux entrepreneurs individuels, spécifiquement développé pour Cécile Plessis Photographe.
 
 ### État actuel (15 novembre 2026)
 
@@ -40,7 +40,7 @@ Ce fichier décrit les conventions, l'architecture et les règles spécifiques �
 ### Structure du projet
 
 ```
-kpi/
+clarke-kpi/
 ├── src/
 │   └── kpi/
 │       ├── __init__.py          # Module principal, version
@@ -65,7 +65,7 @@ kpi/
 │   ├── test_import_excel.py     # Tests de l'import initial
 │   ├── test_web.py              # Tests de l'écran de saisie et des listes
 │   ├── test_kpi_web.py          # Tests de l'écran de consultation des KPI
-│   └── test_lanceur.py          # Tests du script de lancement KPI.command
+│   └── test_lanceur.py          # Tests du script de lancement Clarke-KPI.command
 ├── documentation/
 │   ├── technique/               # Documentation technique (développeur·euse)
 │   │   ├── analyse-classeur-excel.md  # Analyse du classeur Excel
@@ -78,7 +78,7 @@ kpi/
 │       └── README.md                  # Table des matières du volet
 ├── pyproject.toml               # Dépendances et configuration
 ├── README.md                    # Documentation utilisateur
-└── kpi.sqlite3                  # Base de données (fichier unique)
+└── clarke-kpi.sqlite3                  # Base de données (fichier unique)
 ```
 
 ### Modèle de données
@@ -123,7 +123,7 @@ kpi/
 
 ### FastAPI
 
-- **Routes** : Toutes les routes sont définies dans `src/kpi/web/routes.py`
+- **Routes** : Toutes les routes sont définies dans `src/clarke_kpi/web/routes.py`
 - **Templates** : Utilisation de Jinja2 avec filtres personnalisés
 - **Sécurité** : Vérification de l'origine (`Origin` header) pour toutes les écritures
 - **Connexion** : Chaque requête ouvre sa propre connexion SQLite (pas de connexion globale)
@@ -139,12 +139,12 @@ kpi/
 
 ### 1. Ne jamais modifier le schéma sans migration
 
-Le schéma est défini dans `src/kpi/bdd/connexion.py` (variable `SCHEMA`).
+Le schéma est défini dans `src/clarke_kpi/bdd/connexion.py` (variable `SCHEMA`).
 Toute modification doit être documentée et testée.
 
 ### 2. Respecter le pattern Repository
 
-Toutes les requêtes SQL doivent passer par les classes Repository dans `src/kpi/bdd/modeles.py` :
+Toutes les requêtes SQL doivent passer par les classes Repository dans `src/clarke_kpi/bdd/modeles.py` :
 - `ReferentielRepository`
 - `PersonneRepository`
 - `SuiviRepository`
@@ -154,7 +154,7 @@ Le reste de l'application ne doit **jamais** exécuter de SQL directement.
 
 ### 3. Indicateurs KPI
 
-Les indicateurs sont implémentés comme des classes dans `src/kpi/kpi/indicateurs.py` :
+Les indicateurs sont implémentés comme des classes dans `src/clarke_kpi/kpi/indicateurs.py` :
 - Chaque indicateur hérite de la classe `Indicateur`
 - La méthode `calculer()` retourne une liste de `LigneIndicateur`
 - Les règles de calcul sont documentées dans les docstrings
@@ -198,9 +198,9 @@ python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
 # Lancer l'application
-.venv/bin/kpi                    # Ouvre le navigateur
-.venv/bin/kpi --sans-navigateur  # Sans ouvrir le navigateur
-.venv/bin/kpi --base autre.sqlite3 --port 9000
+.venv/bin/clarke-kpi                    # Ouvre le navigateur
+.venv/bin/clarke-kpi --sans-navigateur  # Sans ouvrir le navigateur
+.venv/bin/clarke-kpi --base autre.sqlite3 --port 9000
 
 # Lancer les tests
 .venv/bin/python -m unittest discover -s tests

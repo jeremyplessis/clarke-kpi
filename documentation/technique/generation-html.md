@@ -89,7 +89,7 @@ flowchart LR
 
 ## 🌐 Service par l'application
 
-`ApplicationWeb` (`src/kpi/web/routes.py`) monte le dossier
+`ApplicationWeb` (`src/clarke_kpi/web/routes.py`) monte le dossier
 `documentation/html/` via `StaticFiles(html=True)` sur le préfixe
 `/documentation`. Deux routes sont exposées à l'en-tête :
 
@@ -97,7 +97,7 @@ flowchart LR
 - « documentation » → `/documentation/utilisateur/README.html`
 
 Le dossier est résolu depuis la racine du dépôt (installation
-éditable, usage local via `KPI.command`). Une page inexistante répond
+éditable, usage local via `Clarke-KPI.command`). Une page inexistante répond
 `404`.
 
 ## ✅ À faire après chaque mise à jour de la documentation

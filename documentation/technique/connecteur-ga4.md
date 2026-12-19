@@ -16,7 +16,7 @@ flowchart LR
     D --> E[("SQLite\nga_visiteurs / ga_canaux / ga_requetes")]
 ```
 
-Le module `src/kpi/ga4.py` isole toute la logique d'appel à l'API : le
+Le module `src/clarke_kpi/ga4.py` isole toute la logique d'appel à l'API : le
 reste de l'application ne manipule jamais la bibliothèque
 `google-analytics-data` directement (les tests injectent un faux client
 GA4, aucune requête réseau n'est émise).
@@ -32,7 +32,7 @@ GA4, aucune requête réseau n'est émise).
 4. Sur le compte de service créé : onglet « Clés → Ajouter une clé →
    Créer une clé **JSON** » : le fichier est téléchargé ;
 5. Renommer le fichier téléchargé en `ga4-credentials.json` et le placer
-   à la racine du projet (à côté de `kpi.sqlite3`) — le fichier est
+   à la racine du projet (à côté de `clarke-kpi.sqlite3`) — le fichier est
    exclu du dépôt par `.gitignore` (`ga4-credentials.json`,
    `*-credentials.json`) : **il ne quitte jamais la machine** ;
 6. Dans [GA4](https://analytics.google.com/) : « Admin → Gestion des

@@ -1,9 +1,32 @@
-# 📜 CHANGELOG - KPI
+# 📜 CHANGELOG - Clarke KPI
 
 *Outil de saisie d'activité et de restitution des KPI pour entrepreneurs individuels*
 
-Ce fichier retrace les évolutions du projet **KPI** de manière claire et accessible.
+Ce fichier retrace les évolutions du projet **Clarke KPI** de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.
+
+---
+
+## 🚧 **À venir**
+
+### 🐛 Corrections de bugs
+
+- **Renommage de l'application en clarke-kpi** : L'application s'appelle désormais **Clarke KPI** 🏷️
+  *Le paquet, la commande, le lanceur (`Clarke-KPI.command`), la base de données (`clarke-kpi.sqlite3`) et toutes les fenêtres de l'application portent le nouveau nom. Au premier lancement qui suit la mise à jour, votre base de données existante `kpi.sqlite3` est renommée automatiquement en `clarke-kpi.sqlite3` : aucune manipulation, aucune perte de données, aucun doublon. Le dépôt GitHub devient `clarke-kpi` (redirection automatique de l'ancienne adresse)*
+
+#### :file_folder: Fichiers impactés
+
+- `Clarke-KPI.command` (ex `KPI.command`)
+- `pyproject.toml`, `uv.lock`, `.gitignore`
+- `src/clarke_kpi/` (ex `src/kpi/`), en particulier `bdd/connexion.py` (migration de la base), `web/routes.py` et les gabarits (libellés « Clarke KPI »)
+- `outils/import_initial.py`, `outils/rattacher_dossiers.py`
+- `tests/` (`test_lanceur.py`, `test_bdd.py`, `test_web.py`, `test_version.py`…)
+- `README.md`, `AGENTS.md`
+- `documentation/technique/`, `documentation/utilisateur/`, `documentation/html/`
+
+#### :ticket: US concernées
+
+- us-137
 
 ---
 

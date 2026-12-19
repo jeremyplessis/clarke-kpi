@@ -237,6 +237,41 @@ wheels = [
 ]
 
 [[package]]
+name = "clarke-kpi"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+    { name = "google-analytics-data" },
+    { name = "jinja2" },
+    { name = "markdown" },
+    { name = "openpyxl" },
+    { name = "python-multipart" },
+    { name = "setuptools-scm" },
+    { name = "uvicorn" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pycodestyle" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "google-analytics-data", specifier = ">=0.18" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "markdown", specifier = ">=3.7" },
+    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "pycodestyle", marker = "extra == 'dev'", specifier = ">=2.12" },
+    { name = "python-multipart", specifier = ">=0.0.18" },
+    { name = "setuptools-scm", specifier = ">=8.0" },
+    { name = "uvicorn", specifier = ">=0.32" },
+]
+provides-extras = ["dev"]
+
+[[package]]
 name = "click"
 version = "8.5.1"
 source = { registry = "https://pypi.org/simple" }
@@ -514,41 +549,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/df/bf/f7da0350254c0ed7c
 wheels = [
     { url = "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl", hash = "sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67", size = 134899, upload-time = "2025-03-05T20:05:00.369Z" },
 ]
-
-[[package]]
-name = "kpi"
-source = { editable = "." }
-dependencies = [
-    { name = "fastapi" },
-    { name = "google-analytics-data" },
-    { name = "jinja2" },
-    { name = "markdown" },
-    { name = "openpyxl" },
-    { name = "python-multipart" },
-    { name = "setuptools-scm" },
-    { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pycodestyle" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "google-analytics-data", specifier = ">=0.18" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
-    { name = "jinja2", specifier = ">=3.1" },
-    { name = "markdown", specifier = ">=3.7" },
-    { name = "openpyxl", specifier = ">=3.1" },
-    { name = "pycodestyle", marker = "extra == 'dev'", specifier = ">=2.12" },
-    { name = "python-multipart", specifier = ">=0.0.18" },
-    { name = "setuptools-scm", specifier = ">=8.0" },
-    { name = "uvicorn", specifier = ">=0.32" },
-]
-provides-extras = ["dev"]
 
 [[package]]
 name = "markdown"

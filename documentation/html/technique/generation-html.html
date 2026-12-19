@@ -226,7 +226,7 @@ fichiers <code>.html</code> : la bibliothèque est préservée.</p>
     D --&gt; E
 </pre>
 <h2>🌐 Service par l'application</h2>
-<p><code>ApplicationWeb</code> (<code>src/kpi/web/routes.py</code>) monte le dossier
+<p><code>ApplicationWeb</code> (<code>src/clarke_kpi/web/routes.py</code>) monte le dossier
 <code>documentation/html/</code> via <code>StaticFiles(html=True)</code> sur le préfixe
 <code>/documentation</code>. Deux routes sont exposées à l'en-tête :</p>
 <ul>
@@ -234,7 +234,7 @@ fichiers <code>.html</code> : la bibliothèque est préservée.</p>
 <li>« documentation » → <code>/documentation/utilisateur/README.html</code></li>
 </ul>
 <p>Le dossier est résolu depuis la racine du dépôt (installation
-éditable, usage local via <code>KPI.command</code>). Une page inexistante répond
+éditable, usage local via <code>Clarke-KPI.command</code>). Une page inexistante répond
 <code>404</code>.</p>
 <h2>✅ À faire après chaque mise à jour de la documentation</h2>
 <p>Chaque fois qu'un fichier markdown couvert est modifié (ou le

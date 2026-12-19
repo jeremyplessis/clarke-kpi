@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Le lanceur `KPI.command` met automatiquement à jour le code (git pull) et les dépendances (pip install) avant de démarrer l'application, tout en restant un lanceur macOS classique (double-clic Finder, fenêtre Terminal).
+Le lanceur `Clarke-KPI.command` met automatiquement à jour le code (git pull) et les dépendances (pip install) avant de démarrer l'application, tout en restant un lanceur macOS classique (double-clic Finder, fenêtre Terminal).
 
 ## Requirements
 
 ### Requirement: Mise à jour du code depuis le dépôt distant
 
-Au lancement de `KPI.command`, si le dossier du projet est un dépôt git
-ayant un remote `origin`, le script MUST vérifier si la branche courante
-est en retard, MUST exécuter `git pull --ff-only` avant de lancer
-l'application, puis MUST se ré-exécuter une fois.
+Au lancement de `Clarke-KPI.command`, si le dossier du projet est un
+dépôt git ayant un remote `origin`, le script MUST vérifier si la branche
+courante est en retard, MUST exécuter `git pull --ff-only` avant de
+lancer l'application, puis MUST se ré-exécuter une fois.
 
 #### Scenario: La branche courante est en retard
 
@@ -46,8 +46,11 @@ l'application, puis MUST se ré-exécuter une fois.
 ### Requirement: Mise à jour des dépendances de l'environnement virtuel
 
 Si le hash SHA-256 de `pyproject.toml` diffère du stamp
-`.venv/kpi-pyproject.sha256`, le script MUST exécuter
-`.venv/bin/pip install -e . --quiet` puis MUST réécrire le stamp.
+`.venv/clarke-kpi-pyproject.sha256`, le script MUST exécuter
+`.venv/bin/pip install -e . --quiet` puis MUST réécrire le stamp. Le
+stamp porte le nouveau nom de l'application : un stamp
+`.venv/kpi-pyproject.sha256` hérité de l'ancien nom n'est plus lu, ce qui
+provoque une réinstallation du package renommé au premier lancement.
 
 #### Scenario: pyproject.toml a changé
 
@@ -69,6 +72,11 @@ Si le hash SHA-256 de `pyproject.toml` diffère du stamp
 - **WHEN** `.venv/bin/pip install -e . --quiet` échoue
 - **THEN** un avertissement est affiché et le script poursuit
 
+#### Scenario: Ancien stamp de l'ancien nom
+
+- **WHEN** le lancement suit le renommage de l'application et seul l'ancien stamp `.venv/kpi-pyproject.sha256` existe
+- **THEN** le stamp étant absent au nouveau nom, `pip install -e .` est exécuté et le nouveau stamp `.venv/clarke-kpi-pyproject.sha256` est écrit
+
 ### Requirement: Ordre des opérations
 
 Le lanceur MUST enchaîner les opérations dans cet ordre : mise à jour
@@ -82,36 +90,36 @@ git, mise à jour des dépendances, lancement de l'application.
 
 ### Requirement: Échappatoire à la mise à jour automatique
 
-La variable d'environnement `KPI_SANS_MISE_A_JOUR=1` MUST désactiver
-la mise à jour (git pull, pip install) ; la création du venv a toujours
-lieu.
+La variable d'environnement `CLARKE_KPI_SANS_MISE_A_JOUR=1` MUST
+désactiver la mise à jour (git pull, pip install) ; la création du venv a
+toujours lieu.
 
 #### Scenario: Mise à jour désactivée
 
-- **WHEN** le lanceur démarre avec `KPI_SANS_MISE_A_JOUR=1`
+- **WHEN** le lanceur démarre avec `CLARKE_KPI_SANS_MISE_A_JOUR=1`
 - **THEN** git pull et pip install ne s'exécutent pas
 - **AND** le venv est créé s'il manque
 
 ### Requirement: Protection contre les boucles de ré-exécution
 
-Un garde-fou (`_KPI_MAJ_REEXEC`) MUST bloquer toute ré-exécution
+Un garde-fou (`_CLARKE_KPI_MAJ_REEXEC`) MUST bloquer toute ré-exécution
 récursive du lanceur au-delà d'une seule fois.
 
 #### Scenario: Ré-exécution bloquée
 
 - **WHEN** le lanceur est relancé par lui-même une seconde fois
-- **THEN** le garde-fou `_KPI_MAJ_REEXEC` interrompt la chaîne : aucune
+- **THEN** le garde-fou `_CLARKE_KPI_MAJ_REEXEC` interrompt la chaîne : aucune
   ré-exécution supplémentaire n'a lieu
 
 ### Requirement: Comportement de lancement inchangé
 
 Le mode d'emploi du lanceur MUST rester inchangé (double-clic Finder,
-`cd` dans le dossier du projet, lancement de `.venv/bin/kpi`, fenêtre
-Terminal maintenue ouverte) et la commande `kpi` (code Python) MUST ne
-pas être modifiée.
+`cd` dans le dossier du projet, lancement de `.venv/bin/clarke-kpi`,
+fenêtre Terminal maintenue ouverte) et la commande `clarke-kpi` (code
+Python) MUST ne pas être modifiée.
 
 #### Scenario: Lancement par double-clic
 
 - **WHEN** l'utilisatrice double-clique le lanceur depuis le Finder
 - **THEN** le dossier du projet devient le dossier courant,
-  `.venv/bin/kpi` est lancé et la fenêtre Terminal reste ouverte
+  `.venv/bin/clarke-kpi` est lancé et la fenêtre Terminal reste ouverte

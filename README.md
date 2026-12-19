@@ -1,4 +1,4 @@
-# kpi
+# clarke-kpi
 
 Outil de saisie d'activité et de restitution des KPI, destiné aux
 entrepreneurs individuels (en cours de développement : voir
@@ -16,15 +16,20 @@ entrepreneurs individuels (en cours de développement : voir
 
 ## Mise en route
 
-Le lancement se fait par le script `KPI.command` (double-clic), qui utilise
+Le lancement se fait par le script `Clarke-KPI.command` (double-clic), qui utilise
 [uv](https://docs.astral.sh/uv/) : uv est installé automatiquement s'il est
 absent de la machine, et l'environnement virtuel `.venv` est créé, mis à jour
 ou réparé à chaque lancement (le dossier du projet peut être déplacé sans
 casser le lancement).
 
+> **💡 Note** : l'application s'appelle désormais **clarke-kpi**. La base
+> par défaut est `clarke-kpi.sqlite3` : au premier lancement suivant la
+> mise à jour, l'ancienne base `kpi.sqlite3` est renommée automatiquement,
+> sans perte de données.
+
 ```bash
 # 1. lancer l'application (uv et .venv sont préparés automatiquement)
-./KPI.command
+./Clarke-KPI.command
 
 # 2. importer les données du classeur d'origine
 .venv/bin/python -m outils.import_initial chemin/vers/KPI.xlsx [chemin/base.sqlite3]

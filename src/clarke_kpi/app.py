@@ -6,11 +6,11 @@ du classeur s'effectue avec ``outils/import_initial.py``.
 
 Lancement usuel (depuis la racine du projet, où se trouve la base) :
 
-    kpi                     # ouvre le navigateur sur l'écran de saisie
-    kpi --sans-navigateur   # n'ouvre pas le navigateur
-    kpi --base autre.sqlite3 --port 9000
-    kpi -v                  # affiche la version et quitte
-    kpi --version           # affiche la version et quitte
+    clarke-kpi                     # ouvre le navigateur sur l'écran de saisie
+    clarke-kpi --sans-navigateur   # n'ouvre pas le navigateur
+    clarke-kpi --base autre.sqlite3 --port 9000
+    clarke-kpi -v                  # affiche la version et quitte
+    clarke-kpi --version           # affiche la version et quitte
 """
 
 import argparse
@@ -22,8 +22,9 @@ import webbrowser
 
 import uvicorn
 
-from kpi import __version__
-from kpi.web.routes import ApplicationWeb
+from clarke_kpi import __version__
+from clarke_kpi.bdd.connexion import NOM_BASE_PAR_DEFAUT
+from clarke_kpi.web.routes import ApplicationWeb
 
 #: Adresse d'écoute : boucle locale uniquement, l'application reste privée.
 HOTE_LOCAL = "127.0.0.1"
@@ -38,13 +39,13 @@ def main() -> int:
     :returns: code de retour (1 si le port est déjà occupé).
     """
     _analyseur = argparse.ArgumentParser(
-        prog="kpi",
+        prog="clarke-kpi",
         description="Écran local de saisie du suivi d'activité.",
     )
     _analyseur.add_argument(
         "--base",
-        default="kpi.sqlite3",
-        help="chemin du fichier de base (défaut : kpi.sqlite3)",
+        default=NOM_BASE_PAR_DEFAUT,
+        help=f"chemin du fichier de base (défaut : {NOM_BASE_PAR_DEFAUT})",
     )
     _analyseur.add_argument(
         "--port",
@@ -67,7 +68,7 @@ def main() -> int:
 
     # Afficher la version et quitter si demandé
     if _arguments.version:
-        print(f"kpi version {__version__}")
+        print(f"clarke-kpi version {__version__}")
         return 0
 
     if not _port_est_libre(HOTE_LOCAL, _arguments.port):

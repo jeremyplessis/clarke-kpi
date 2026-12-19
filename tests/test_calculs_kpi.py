@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kpi.kpi.indicateurs import (  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.kpi.indicateurs import (  # noqa: E402 - chemin ajusté pour les tests
     NbConversions,
     NbDemandes,
     NbProspects,
@@ -23,7 +23,7 @@ from kpi.kpi.indicateurs import (  # noqa: E402 - chemin ajusté pour les tests
     TauxConversion,
     TauxGhosting,
 )
-from kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
+from clarke_kpi.suivi import EvenementSuivi  # noqa: E402 - chemin ajusté pour les tests
 
 #: Jeu de données : 2025-01 (Alice répond, Bob et Chloé ghostent),
 #: 2025-02 (Dave réserve en ligne puis paie), 2025-03 (Émilie demande

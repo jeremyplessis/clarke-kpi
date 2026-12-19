@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🚀 Lancement de l&#x27;application (KPI.command)</title>
+<title>🚀 Lancement de l&#x27;application (Clarke-KPI.command)</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,12 +130,12 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>🚀 Lancement de l'application (KPI.command)</h1>
-<p>Ce document décrit le fonctionnement du lanceur <code>KPI.command</code>, le script que
+<h1>🚀 Lancement de l'application (Clarke-KPI.command)</h1>
+<p>Ce document décrit le fonctionnement du lanceur <code>Clarke-KPI.command</code>, le script que
 l'utilisatrice double-clique depuis le Finder (macOS) pour démarrer
 l'application. Retour à la <a href="README.html">table des matières</a>.</p>
 <h2>🎯 Rôle du lanceur</h2>
-<p><code>KPI.command</code> doit démarrer l'application <strong>quoi qu'il arrive</strong> :</p>
+<p><code>Clarke-KPI.command</code> doit démarrer l'application <strong>quoi qu'il arrive</strong> :</p>
 <ul>
 <li>premier lancement sur une machine neuve (ni uv, ni environnement virtuel) ;</li>
 <li>lancement après un déplacement ou un renommage du dossier du projet ;</li>
@@ -147,7 +147,7 @@ l'application. Retour à la <a href="README.html">table des matières</a>.</p>
 quelques secondes, y compris après un déplacement du dossier.</p>
 <h2>🧩 Pourquoi uv ?</h2>
 <p>Un virtualenv classique n'est <strong>pas déplaçable</strong> : le script d'entrée
-<code>.venv/bin/kpi</code> embarque le chemin absolu du projet dans son shebang, et
+<code>.venv/bin/clarke-kpi</code> embarque le chemin absolu du projet dans son shebang, et
 <code>.venv/pyvenv.cfg</code> enregistre le chemin de création. Déplacer le dossier
 cassait donc le lancement, et la seule issue était une reconstruction
 manuelle.</p>
@@ -162,7 +162,7 @@ sans Rust ni Python prérequis) : le lanceur l'exécute <strong>automatiquement<
 si uv est absent.</p>
 <h2>🔄 Flux du lanceur</h2>
 <pre class="mermaid">flowchart TD
-    A[Double-clic KPI.command] --&gt; B{uv installé ?&lt;br/&gt;PATH, ~/.local/bin, ~/.cargo/bin}
+    A[Double-clic Clarke-KPI.command] --&gt; B{uv installé ?&lt;br/&gt;PATH, ~/.local/bin, ~/.cargo/bin}
     B -- non --&gt; B2[&quot;curl install.sh | sh&lt;br/&gt;PATH augmenté, re-cherche&quot;]
     B2 --&gt; B3{uv utilisable ?}
     B3 -- non --&gt; C[Message : commande curl manuelle&lt;br/&gt;arrêt propre]
@@ -172,8 +172,8 @@ si uv est absent.</p>
     D -- oui --&gt; F[uv sync]
     E --&gt; F
     F --&gt; G{sync réussi ?}
-    G -- oui --&gt; H[.venv/bin/kpi]
-    G -- non --&gt; I[Avertissement&lt;br/&gt;.venv/bin/kpi s'il existe]
+    G -- oui --&gt; H[.venv/bin/clarke-kpi]
+    G -- non --&gt; I[Avertissement&lt;br/&gt;.venv/bin/clarke-kpi s'il existe]
     I --&gt; H
     H --&gt; J[read : fenêtre ouverte]
 </pre>
@@ -188,7 +188,7 @@ n'exécute jamais un simple <code>uv</code> en supposant qu'il est sur le PATH.<
 un répertoire <strong>absent du PATH du script en cours</strong> — et relance la
 localisation. En cas d'échec (hors ligne, pas de <code>curl</code>), un message affiche
 la commande à jouer manuellement et précise qu'un simple relancement de
-<code>KPI.command</code> une fois en ligne réussira l'installation ; le script
+<code>Clarke-KPI.command</code> une fois en ligne réussira l'installation ; le script
 s'arrête proprement sans lancer l'application.</p>
 <blockquote>
 <p>⚠️ Décision assumée : le lanceur pipe <code>curl</code> vers <code>sh</code> depuis
@@ -208,15 +208,34 @@ il est inopérant quand tout est à jour. Il installe les dépendances
 d'exécution uniquement (pas l'extra <code>dev</code>), en mode éditable, d'après
 <code>pyproject.toml</code> et <code>uv.lock</code> (créé au premier sync, commité au dépôt).</p>
 <p>En cas d'échec : avertissement à l'écran, puis lancement avec
-<code>.venv/bin/kpi</code> existant ; si aucun environnement n'est utilisable, message
+<code>.venv/bin/clarke-kpi</code> existant ; si aucun environnement n'est utilisable, message
 d'erreur clair et arrêt propre.</p>
+<h2>🗃️ Migration du nom de la base (us-137)</h2>
+<p>L'application s'appelle désormais <strong>Clarke KPI</strong> : le fichier de base par
+défaut est <code>clarke-kpi.sqlite3</code>. Au premier lancement qui suit ce
+renommage, si le dossier du projet contient encore l'ancienne base
+<code>kpi.sqlite3</code> (données réelles) et pas de base au nouveau nom,
+l'application <strong>renomme automatiquement</strong> l'ancien fichier avant d'ouvrir
+la base :</p>
+<ul>
+<li>aucun doublon ni copie : le fichier est déplacé (<code>os.rename</code>, atomique) ;</li>
+<li>toutes les données antérieures sont conservées à l'identique ;</li>
+<li>si une base <code>clarke-kpi.sqlite3</code> existe déjà, l'ancien fichier est
+  laissé intact (ignoré) ;</li>
+<li>un lancement avec <code>--base &lt;chemin&gt;</code> explicite n'effectue <strong>jamais</strong> de
+  migration : le chemin fourni est utilisé tel quel.</li>
+</ul>
+<p>La migration est implémentée dans <code>src/clarke_kpi/bdd/connexion.py</code>
+(fonction <code>renommer_ancienne_base</code>, constante <code>NOM_BASE_PAR_DEFAUT</code>) : la
+recherche de l'ancien fichier se fait <strong>à côté de la base cible</strong>, jamais
+dans le répertoire courant du processus.</p>
 <h2>🧪 Tests</h2>
-<p><code>tests/test_lanceur.py</code> exécute le <strong>vrai</strong> <code>KPI.command</code> dans un clone git
+<p><code>tests/test_lanceur.py</code> exécute le <strong>vrai</strong> <code>Clarke-KPI.command</code> dans un clone git
 temporaire (remote bare local), avec un <code>$HOME</code> isolé, un PATH contrôlé et
 des faux binaires journalisant leurs appels dans <code>$KPI_TEST_LOG</code> :</p>
 <ul>
 <li>un faux <code>uv</code> (mode échec activable par <code>$KPI_TEST_UV_ECHEC</code>) qui simule
-  <code>uv sync</code> en recréant <code>.venv/bin/kpi</code> ;</li>
+  <code>uv sync</code> en recréant <code>.venv/bin/clarke-kpi</code> ;</li>
 <li>un faux <code>curl</code> (mode échec activable par <code>$KPI_TEST_CURL_ECHEC</code>) qui
   simule l'installateur en plaçant le faux uv dans <code>$HOME/.local/bin</code> ;</li>
 <li>un faux <code>kpi</code> qui journalise son dossier de travail — c'est lui qui prouve
@@ -229,7 +248,7 @@ comportement git (pull, hors ligne, arbre sale, <code>KPI_SANS_MISE_A_JOUR</code
 <h2>🔗 Lectures croisées</h2>
 <ul>
 <li>Le <a href="../utilisateur/saisie-suivi.html">guide utilisateur de l'écran de saisie</a>
-  décrit le double-clic sur <code>KPI.command</code>.</li>
+  décrit le double-clic sur <code>Clarke-KPI.command</code>.</li>
 <li>L'<a href="architecture.html">architecture</a> présente la stack et le déploiement
   applicatif du lanceur (étape de la feuille de route).</li>
 </ul>

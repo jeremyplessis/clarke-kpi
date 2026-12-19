@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# KPI - Script de lancement pour macOS
+# Clarke KPI - Script de lancement pour macOS
 # Double-cliquez sur ce fichier depuis le Finder pour lancer l'application.
 # uv (https://docs.astral.sh/uv/) est requis : il est installé
 # automatiquement s'il est absent de la machine.
 # L'environnement virtuel (.venv) est créé, mis à jour ou réparé par
 # « uv sync », y compris après un déplacement ou un renommage du dossier.
 # Le code (git pull) est mis à jour automatiquement si nécessaire —
-# désactivable avec KPI_SANS_MISE_A_JOUR=1
+# désactivable avec CLARKE_KPI_SANS_MISE_A_JOUR=1
 
 # Obtenir le dossier où se trouve ce script
 cd "$(dirname "$0")" || exit 1
@@ -39,7 +39,7 @@ fi
 if [ -z "$UV" ]; then
     echo "Installation de uv impossible (connexion ?). Installez-le manuellement :"
     echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
-    echo "Une fois la connexion rétablie, un simple relancement de KPI.command"
+    echo "Une fois la connexion rétablie, un simple relancement de Clarke-KPI.command"
     echo "réussira l'installation sans manipulation supplémentaire."
     echo ""
     echo "Appuyez sur Entrée pour fermer cette fenêtre..."
@@ -47,8 +47,8 @@ if [ -z "$UV" ]; then
     exit 1
 fi
 
-# --- Mise à jour automatique du code (désactivable avec KPI_SANS_MISE_A_JOUR=1) ---
-if [ -z "$KPI_SANS_MISE_A_JOUR" ]; then
+# --- Mise à jour automatique du code (désactivable avec CLARKE_KPI_SANS_MISE_A_JOUR=1) ---
+if [ -z "$CLARKE_KPI_SANS_MISE_A_JOUR" ]; then
 
     # Mettre à jour le code si le dépôt distant a bougé
     if [ -d .git ]; then
@@ -66,9 +66,9 @@ if [ -z "$KPI_SANS_MISE_A_JOUR" ]; then
                 if git pull --ff-only --quiet origin "$BRANCHE"; then
                     # Le pull a pu modifier ce script en cours de lecture :
                     # on le ré-exécute une fois pour poursuivre avec le
-                    # nouveau code (garde-fou _KPI_MAJ_REEXEC anti-boucle)
-                    if [ -z "$_KPI_MAJ_REEXEC" ]; then
-                        _KPI_MAJ_REEXEC=1 exec bash "$0"
+                    # nouveau code (garde-fou _CLARKE_KPI_MAJ_REEXEC anti-boucle)
+                    if [ -z "$_CLARKE_KPI_MAJ_REEXEC" ]; then
+                        _CLARKE_KPI_MAJ_REEXEC=1 exec bash "$0"
                     fi
                 else
                     echo "Attention : git pull impossible (modifications locales ?), lancement avec le code actuel"
@@ -83,17 +83,17 @@ fi
 # --- Environnement virtuel : création, mise à jour ou réparation ---
 # uv sync est inopérant quand tout est à jour ; il reconstruit .venv en
 # quelques secondes si le dossier du projet a été déplacé. Il s'exécute
-# toujours, même avec KPI_SANS_MISE_A_JOUR=1 : c'est le seul moyen
+# toujours, même avec CLARKE_KPI_SANS_MISE_A_JOUR=1 : c'est le seul moyen
 # d'obtenir un environnement utilisable au premier lancement.
 if ! "$UV" sync; then
     echo "Attention : synchronisation de l'environnement impossible (connexion ?)"
 fi
 
-# Lancer l'application KPI
-if [ -x .venv/bin/kpi ]; then
-    .venv/bin/kpi
+# Lancer l'application Clarke KPI
+if [ -x .venv/bin/clarke-kpi ]; then
+    .venv/bin/clarke-kpi
 else
-    echo "Erreur : l'environnement n'a pas pu être préparé (.venv/bin/kpi absent)."
+    echo "Erreur : l'environnement n'a pas pu être préparé (.venv/bin/clarke-kpi absent)."
     echo ""
     echo "Appuyez sur Entrée pour fermer cette fenêtre..."
     read

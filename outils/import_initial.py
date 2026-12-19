@@ -21,13 +21,13 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from kpi.bdd.connexion import BaseDonnees
-from kpi.bdd.modeles import (
+from clarke_kpi.bdd.connexion import NOM_BASE_PAR_DEFAUT, BaseDonnees
+from clarke_kpi.bdd.modeles import (
     GoogleAnalyticsRepository,
     PersonneRepository,
     SuiviRepository,
 )
-from kpi.suivi import EvenementSuivi
+from clarke_kpi.suivi import EvenementSuivi
 
 #: Correspondance nom de mois -> numéro (onglet « Suivi » du classeur).
 NUMEROS_MOIS = {
@@ -131,7 +131,7 @@ class ImportateurClasseur:
         détail fait partie de la prestation et les couples (nom, détail)
         sont créés à l'import du suivi.
         """
-        from kpi.bdd.modeles import TABLES_REFERENTIELLES
+        from clarke_kpi.bdd.modeles import TABLES_REFERENTIELLES
 
         _colonnes = {
             "canal": 0,
@@ -312,7 +312,7 @@ def main() -> int:
         print(__doc__)
         return 1
     _classeur = Path(_arguments[0])
-    _base_donnees = Path(_arguments[1]) if len(_arguments) == 2 else Path("kpi.sqlite3")
+    _base_donnees = Path(_arguments[1]) if len(_arguments) == 2 else Path(NOM_BASE_PAR_DEFAUT)
     _base = BaseDonnees(_base_donnees)
     try:
         _importateur = ImportateurClasseur(_base)
