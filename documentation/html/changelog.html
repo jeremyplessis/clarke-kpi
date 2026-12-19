@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>📜 CHANGELOG - KPI</title>
+<title>📜 CHANGELOG - Clarke KPI</title>
 <style>
 @font-face {
     font-family: "Fraunces";
@@ -130,10 +130,31 @@ img {
 </head>
 <body>
 <main class="contenu">
-<h1>📜 CHANGELOG - KPI</h1>
+<h1>📜 CHANGELOG - Clarke KPI</h1>
 <p><em>Outil de saisie d'activité et de restitution des KPI pour entrepreneurs individuels</em></p>
-<p>Ce fichier retrace les évolutions du projet <strong>KPI</strong> de manière claire et accessible.
+<p>Ce fichier retrace les évolutions du projet <strong>Clarke KPI</strong> de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.</p>
+<hr />
+<h2>🚧 <strong>À venir</strong></h2>
+<h3>🐛 Corrections de bugs</h3>
+<ul>
+<li><strong>Renommage de l'application en clarke-kpi</strong> : L'application s'appelle désormais <strong>Clarke KPI</strong> 🏷️
+  <em>Le paquet, la commande, le lanceur (<code>Clarke-KPI.command</code>), la base de données (<code>clarke-kpi.sqlite3</code>) et toutes les fenêtres de l'application portent le nouveau nom. Au premier lancement qui suit la mise à jour, votre base de données existante <code>kpi.sqlite3</code> est renommée automatiquement en <code>clarke-kpi.sqlite3</code> : aucune manipulation, aucune perte de données, aucun doublon. Le dépôt GitHub devient <code>clarke-kpi</code> (redirection automatique de l'ancienne adresse)</em></li>
+</ul>
+<h4>:file_folder: Fichiers impactés</h4>
+<ul>
+<li><code>Clarke-KPI.command</code> (ex <code>KPI.command</code>)</li>
+<li><code>pyproject.toml</code>, <code>uv.lock</code>, <code>.gitignore</code></li>
+<li><code>src/clarke_kpi/</code> (ex <code>src/kpi/</code>), en particulier <code>bdd/connexion.py</code> (migration de la base), <code>web/routes.py</code> et les gabarits (libellés « Clarke KPI »)</li>
+<li><code>outils/import_initial.py</code>, <code>outils/rattacher_dossiers.py</code></li>
+<li><code>tests/</code> (<code>test_lanceur.py</code>, <code>test_bdd.py</code>, <code>test_web.py</code>, <code>test_version.py</code>…)</li>
+<li><code>README.md</code>, <code>AGENTS.md</code></li>
+<li><code>documentation/technique/</code>, <code>documentation/utilisateur/</code>, <code>documentation/html/</code></li>
+</ul>
+<h4>:ticket: US concernées</h4>
+<ul>
+<li>us-137</li>
+</ul>
 <hr />
 <h2>🎉 <strong>1.2.1</strong> <em>(18 décembre 2026)</em></h2>
 <h3>✨ Nouvelles fonctionnalités</h3>

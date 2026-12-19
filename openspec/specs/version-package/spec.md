@@ -16,9 +16,9 @@ retombait sur `0.0.0`.
 
 ### Requirement: Métadonnées de version du package
 
-Le système de build SHALL dériver la version du package `kpi` des tags
-git via setuptools-scm, de sorte que les métadonnées du package
-installé (`pip show kpi`, `uv pip list`, dist-info) rapportent la
+Le système de build SHALL dériver la version du package `clarke-kpi` des
+tags git via setuptools-scm, de sorte que les métadonnées du package
+installé (`pip show clarke-kpi`, `uv pip list`, dist-info) rapportent la
 version correspondant au tag git le plus proche (schéma
 `post-release`), et non `0.0.0`.
 
@@ -35,11 +35,11 @@ version correspondant au tag git le plus proche (schéma
 - **WHEN** setuptools-scm lit `pyproject.toml` au moment du build
 - **THEN** la section `[tool.setuptools_scm]` (underscore) est reconnue
   et déclenche l'inférence de la version
-- **AND** aucune section `[tool.setuptools-scm]` (tiret) n'est présente
+- **AND** aucune section `[tool.setuptools_scm]` (tiret) n'est présente
 
 ### Requirement: Cohérence de la version affichée
 
-Le module `kpi` SHALL exposer une `__version__` cohérente avec la
+Le module `clarke_kpi` SHALL exposer une `__version__` cohérente avec la
 version du package dans tous les contextes d'exécution :
 
 - depuis un clone git (développement) : version calculée par
@@ -54,8 +54,8 @@ version du package dans tous les contextes d'exécution :
 - **WHEN** l'application est démarrée (clone git ou installation)
 - **THEN** la version affichée dans l'en-tête de l'interface
   (`v{{ version }}`) est identique à la version rapportée par
-  `pip show kpi` pour une installation, ou dérivée des mêmes tags git
-  en développement
+  `pip show clarke-kpi` pour une installation, ou dérivée des mêmes tags
+  git en développement
 - **AND** l'UI n'affiche jamais `0.0.0` en dehors d'une exécution hors
   dépôt git et hors installation
 
@@ -64,5 +64,5 @@ version du package dans tous les contextes d'exécution :
 - **WHEN** ni setuptools-scm ni les métadonnées du package ne peuvent
   déterminer la version (sources brutes sans dépôt git, sans
   installation)
-- **THEN** `kpi.__version__` vaut `"0.0.0+dev"` (marqueur de repli
+- **THEN** `clarke_kpi.__version__` vaut `"0.0.0+dev"` (marqueur de repli
   explicite, distinct de la métadonnée `0.0.0` du bug)
