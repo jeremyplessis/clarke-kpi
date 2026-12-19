@@ -63,7 +63,7 @@
           <input type="email" id="email" name="email"
                  value="{{ valeurs.email }}" autocomplete="off">
         </div>
-        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact) }}
+        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
       </div>
     </fieldset>
 

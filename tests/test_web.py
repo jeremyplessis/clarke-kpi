@@ -4960,19 +4960,19 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
             '<option value="prestation non définie" selected>', _bloc
         )
         self.assertNotIn("<option value=\"\">—", _bloc)
-        # L'écran de modification garde « — » sur le statut : le vide y
-        # signifie « ne pas toucher au statut » (133).
-        self.assertIn(
-            "<option value=\"\">—",
-            bloc_select(_reponse.text, "statut_contact"),
-        )
+        # La liste Statut de la modification ne propose plus de
+        # choix vide : sans statut stocké, elle présente le défaut
+        # « prospect ».
+        _bloc_statut = bloc_select(_reponse.text, "statut_contact")
+        self.assertNotIn("<option value=\"\">—", _bloc_statut)
+        self.assertIn('<option value="prospect" selected>', _bloc_statut)
 
-    def test_modification_dossier_statut_vide_non_touche(self) -> None:
-        """Un statut vide en modification ne change pas le statut (133).
+    def test_modification_dossier_statut_vide_defaut(self) -> None:
+        """Un statut vide (POST forgé) retombe sur « prospect » (133).
 
-        Le défaut « prospect » ne s'applique qu'à la création : dans le
-        formulaire de modification, une personne sans statut reste
-        sans statut quand le champ est laissé vide.
+        La liste Statut du formulaire de modification n'offre plus de
+        choix vide : un POST sans statut est normalisé sur la valeur
+        obligatoire par défaut, comme sur « + Dossier ».
         """
         _id = creer_dossier(self._chemin_base)
         _reponse = self._client.post(
@@ -4996,7 +4996,87 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
         finally:
             _base.fermer()
         assert _personne is not None
-        self.assertIsNone(_personne.statut)
+        self.assertEqual(_personne.statut, "prospect")
+
+    def test_modification_dossier_statut_defaut_renommage(self) -> None:
+        """Le défaut du statut suit le renommage du référentiel (117).
+
+        Valeur témoin : « prospect » renommé « lead » ; la liste Statut
+        de la modification d'un dossier présente « lead » par défaut.
+        """
+        self._client.post(
+            "/listes/renommer",
+            data={
+                "table": "statut_contact",
+                "ancienne": "prospect",
+                "nouvelle": "lead",
+            },
+        )
+        _dossier = creer_dossier(self._chemin_base)
+        _reponse = self._client.get(f"/dossier/{_dossier}/modifier")
+        self.assertEqual(_reponse.status_code, 200)
+        _bloc = bloc_select(_reponse.text, "statut_contact")
+        self.assertNotIn('<option value="">—', _bloc)
+        self.assertIn('<option value="lead" selected>', _bloc)
+
+    def test_modification_dossier_statut_stocke_prime(self) -> None:
+        """Le statut stocké prime sur le défaut en modification (133)."""
+        _id = creer_dossier(self._chemin_base)
+        self._client.post(
+            f"/dossier/{_id}/modifier",
+            data={
+                "telephone": "",
+                "email": "",
+                "statut_contact": "client",
+                "prestation": "Mariage",
+            },
+            follow_redirects=False,
+        )
+        _reponse = self._client.get(f"/dossier/{_id}/modifier")
+        self.assertEqual(_reponse.status_code, 200)
+        _bloc = bloc_select(_reponse.text, "statut_contact")
+        self.assertNotIn('<option value="">—', _bloc)
+        self.assertIn('<option value="client" selected>', _bloc)
+
+    def test_modification_dossier_client_statut_vide_refuse(self) -> None:
+        """Un POST forgé avec statut vide sur une cliente est refusé.
+
+        Le repli défensif porte « prospect », la règle du passage
+        client définitif (117) refuse le retour en arrière.
+        """
+        _id = creer_dossier(self._chemin_base)
+        self._client.post(
+            f"/dossier/{_id}/modifier",
+            data={
+                "telephone": "",
+                "email": "",
+                "statut_contact": "client",
+                "prestation": "Mariage",
+            },
+            follow_redirects=False,
+        )
+        _reponse = self._client.post(
+            f"/dossier/{_id}/modifier",
+            data={
+                "telephone": "",
+                "email": "",
+                "statut_contact": "",
+                "prestation": "Mariage",
+            },
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("définitif", _reponse.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _dossier = DossierRepository(_base).obtenir(_id)
+            assert _dossier is not None
+            _personne = PersonneRepository(_base).obtenir(
+                _dossier.personne_id
+            )
+        finally:
+            _base.fermer()
+        assert _personne is not None
+        self.assertEqual(_personne.statut, "client")
 
     def test_enregistrement_evenement_stockage_explicite(self) -> None:
         """Enregistrer sans toucher aux listes stocke « non défini(e) » (133).
