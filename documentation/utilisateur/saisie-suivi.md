@@ -537,9 +537,8 @@ des formulaires) :
   contact** présente « Demande » et l'**Action de la photographe**
   « Réponse » : enregistrer sans y toucher consigne le geste le plus
   courant. Le **Statut** présente **« prospect »** par défaut à la
-  création d'un dossier ; seul le formulaire de modification d'un
-  dossier garde son tiret « — » sur le statut (le vide y signifie
-  « ne pas toucher au statut ») ;
+  création d'un dossier comme dans le formulaire de modification —
+  aucune liste ne propose plus de tiret « — » ;
 - à la première ouverture de la base après cette mise à jour, la
   liste des actions est **séparée en deux** : « Actions du contact »
   et « Actions de la photographe ». Chaque valeur rejoint la liste de

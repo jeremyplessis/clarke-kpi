@@ -1020,12 +1020,18 @@ class ApplicationWeb:
         """Valeurs actuelles du formulaire de modification d'un dossier.
 
         Un dossier sans prestation stockée présente la valeur
-        obligatoire « non définie » par défaut (133).
+        obligatoire « non définie » par défaut (133). Une personne
+        sans statut stocké présente le statut obligatoire « prospect »
+        (résolu par identité) : la liste n'offre plus de choix vide.
         """
         return {
             "telephone": (_personne.telephone or "") if _personne else "",
             "email": (_personne.email or "") if _personne else "",
-            "statut_contact": (_personne.statut or "") if _personne else "",
+            "statut_contact": (
+                _personne.statut or _defauts["statut_contact"]
+            )
+            if _personne
+            else _defauts["statut_contact"],
             "prestation": libelle_couple(
                 _dossier.prestation, _dossier.prestation_detail
             )
@@ -1074,11 +1080,14 @@ class ApplicationWeb:
             _dossier = self._dossier_ou_404(_base, _identifiant)
             _personnes = PersonneRepository(_base)
             _personne = _personnes.obtenir(_dossier.personne_id)
-            # Une prestation vide (POST forgé, 133) retombe sur la
-            # valeur obligatoire par défaut ; le statut vide, lui,
-            # signifie « ne pas toucher au statut » et n'est pas
-            # normalisé.
-            self._normaliser_defauts(_base, _valeurs, ("prestation",))
+            # Un champ vide (POST forgé, 133) retombe sur la valeur
+            # obligatoire par défaut : les listes n'offrent plus de
+            # choix vide, y compris le statut de la modification d'un
+            # dossier, où le vide ne signifie plus « ne pas toucher au
+            # statut ».
+            self._normaliser_defauts(
+                _base, _valeurs, ("prestation", "statut_contact")
+            )
             _erreurs = self._verifier_modification(
                 _base, _dossier, _personne, _valeurs
             )
@@ -1350,8 +1359,9 @@ class ApplicationWeb:
         vide ne peut plus venir du formulaire. Ce repli défensif couvre
         un POST forgé, avant toute validation ; un champ renseigné
         n'est jamais modifié. ``_champs`` restreint la passe : le
-        formulaire de modification d'un dossier l'exclut pour le
-        statut, où le vide signifie « ne pas toucher au statut ».
+        formulaire de modification d'un dossier la limite à la
+        prestation et au statut, les autres champs du formulaire
+        n'étant pas des listes obligatoires.
         """
         _defauts = self._defauts_obligatoires(_base)
         for _champ, _defaut in _defauts.items():

@@ -11,6 +11,20 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ### 🐛 Corrections de bugs
 
+- **Statut du dossier sans option vide** : Dans le formulaire « ✏️ Modifier un dossier », la liste « Statut » ne propose plus la valeur vide « — », absente de l'onglet « Listes » 🧹
+  *La liste n'offre plus que les statuts existants (« prospect », « client ») : la valeur affichée existe toujours dans vos listes. Pour une personne sans statut enregistré, « prospect » est présélectionné — comme à la création d'un dossier — et une cliente garde toujours son statut « client », que le formulaire ne peut plus effacer par inadvertance. Le défaut suit vos renommages : si vous renommez « prospect » dans l'onglet « Listes », le formulaire présente automatiquement le nouveau nom*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/web/gabarits/modifier_dossier.html`, `src/clarke_kpi/web/routes.py`
+- `tests/test_web.py`
+- `documentation/technique/valeurs-obligatoires.md`, `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/valeurs-obligatoires/spec.md`, `openspec/changes/archive/2026-12-19-modif-dossier-statut-personne/`
+
+#### :ticket: US concernées
+
+- (aucune US : demande et branche sans numéro d'US)
+
 - **Renommage de l'application en clarke-kpi** : L'application s'appelle désormais **Clarke KPI** 🏷️
   *Le paquet, la commande, le lanceur (`Clarke-KPI.command`), la base de données (`clarke-kpi.sqlite3`) et toutes les fenêtres de l'application portent le nouveau nom. Au premier lancement qui suit la mise à jour, votre base de données existante `kpi.sqlite3` est renommée automatiquement en `clarke-kpi.sqlite3` : aucune manipulation, aucune perte de données, aucun doublon. Le dépôt GitHub devient `clarke-kpi` (redirection automatique de l'ancienne adresse)*
 
