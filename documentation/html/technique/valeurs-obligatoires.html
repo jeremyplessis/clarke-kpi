@@ -389,8 +389,11 @@ l'option vide « — » disparaît de ces listes, et l'enregistrement
 stocke la valeur explicitement (plus de colonne NULL silencieuse pour
 ces champs). L'« Action du contact » présente « Demande » et l'«
 Action de la photographe » « Réponse », chacune résolue par identité.
-Le <strong>Statut</strong> garde « — » (deux valeurs obligatoires) : seule
-exception, il présente tout de même « prospect » sur « + Dossier ».</p>
+Le <strong>Statut</strong>, bien que portant deux valeurs obligatoires, présente
+lui aussi le statut obligatoire « prospect » par défaut et perd son
+option vide « — », sur « + Dossier » comme sur la modification d'un
+dossier : le vide n'y signifie plus « ne pas toucher au statut
+stocké ».</p>
 <pre class="mermaid">flowchart LR
     A[&quot;🔐 Valeur obligatoire unique&lt;br/&gt;résolue par identité&quot;] --&gt; B[&quot;📋 Défaut du formulaire&lt;br/&gt;_defauts_obligatoires&quot;]
     B --&gt; C[&quot;🖊️ Liste présélectionnée&lt;br/&gt;data-defaut + sans « — »&quot;]
@@ -424,10 +427,11 @@ exception, il présente tout de même « prospect » sur « + Dossier ».</p>
   du catalogue — un renommage libre de l'utilisatrice est respecté —
   et la passe 142 (voir ci-dessous) traite l'ancienne table
   <code>action</code> ;</li>
-<li>le Statut de « + Dossier » présente « prospect » par défaut
-  (résolu par identité) ; la modification d'un dossier normalise
-  uniquement la prestation : un statut vide y signifie « ne pas
-  toucher au statut ».</li>
+<li>le Statut présente « prospect » par défaut (résolu par identité)
+  sur « + Dossier » comme sur la modification d'un dossier ; la
+  normalisation défensive d'un POST forgé couvre la prestation et le
+  statut sur la modification d'un dossier — la règle du passage
+  client définitif (117) reste vérifiée après normalisation.</li>
 </ul>
 <h2>🔁 Interactions avec les autres mécanismes</h2>
 <table>
