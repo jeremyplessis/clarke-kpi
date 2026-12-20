@@ -423,6 +423,25 @@
       background: #EDEEEA;              /* gris très clair */
       color: #353F38;                   /* sapin : texte lisible */
     }
+    /* Contact principal d'un dossier (us-176) : nuances du bleu */
+    .badge-principale {
+      border-color: #92AFA6;            /* bleu foncé (nuance du 02 bleu) */
+      background: #C1D3CE;              /* bleu clair (nuance du 02 bleu) */
+      color: #353F38;                   /* sapin : texte lisible */
+    }
+    /* Bouton ⭐ « Définir comme contact principal » d'une ligne de
+       personne (us-176) : pastille de fond bleue au survol et au focus,
+       comme les icônes d'action d'un dossier. */
+    .bouton-principale {
+      background: none; border: none; cursor: pointer;
+      font: inherit; padding: 0 .15rem; border-radius: 6px;
+    }
+    .bouton-principale:hover,
+    .bouton-principale:focus-visible {
+      background: #C1D3CE;              /* bleu clair (nuance du 02 bleu) */
+      transform: scale(1.08);
+    }
+    .bouton-principale:focus { outline: none; }
     .bandeau-alertes a { margin-right: 1.2rem; text-decoration: underline; }
     .filtres-avances { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
     .filtres-avances.cache { display: none; }

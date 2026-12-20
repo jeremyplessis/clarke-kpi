@@ -84,10 +84,21 @@ simple, formulaire d'ajout identique au bloc personne de
 6. **Gabarit** : une section « Personnes du dossier » dans
    `dossier_detail.html` réutilise le pattern des lignes d'événements
    (même script `ligne-cliquable`, même pastille de surlignage),
-   poubelle à gauche, badge « contact principale », action « Définir
-   comme contact principale » en lien distinct (ignoré par le clic de
+   poubelle à gauche, badge « contact principal », action « Définir
+   comme contact principal » en lien distinct (ignoré par le clic de
    ligne comme la poubelle). Le formulaire d'ajout réutilise le
    partiel de coordonnées de us-175 (`_coordonnees.html`).
+
+7. **Modification d'un dossier recentrée sur la prestation** (ajustement
+   du 22/12/2026) : le formulaire de modification d'un dossier (98) ne
+   porte plus que la prestation — les personnes du dossier (nom,
+   coordonnées, statut) se modifient depuis les lignes de l'écran du
+   dossier. *Justification* : avec plusieurs personnes par dossier, le
+   bloc personne du formulaire n'avait plus de sens (il ne pouvait
+   viser qu'une personne) ; l'écran du dossier est le lieu naturel de
+   la gestion des personnes. La remontée automatique du formulaire de
+   personne en mode modification ne vide jamais les listes saisies :
+   le nom n'est qu'une donnée de la fiche, pas son identifiant.
 
 ## Risks / Trade-offs
 

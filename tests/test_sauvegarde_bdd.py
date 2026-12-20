@@ -321,6 +321,9 @@ class TestPassesDemarrage(unittest.TestCase):
         self._base.connexion.execute(
             "UPDATE suivi_activite SET dossier_id = NULL"
         )
+        # La table d'association (us-176) référence le dossier : elle
+        # est vidée avec lui.
+        self._base.connexion.execute("DELETE FROM dossier_personne")
         self._base.connexion.execute("DELETE FROM dossier")
         self._base.connexion.commit()
 
@@ -454,6 +457,12 @@ class TestPassesDemarrage(unittest.TestCase):
             " (SELECT id FROM personne WHERE nom LIKE 'Bob%')"
         )
         self._base.connexion.execute(
+            "DELETE FROM dossier_personne"
+            " WHERE dossier_id IN (SELECT id FROM dossier"
+            " WHERE personne_id ="
+            " (SELECT id FROM personne WHERE nom LIKE 'Bob%'))"
+        )
+        self._base.connexion.execute(
             "DELETE FROM dossier"
             " WHERE personne_id ="
             " (SELECT id FROM personne WHERE nom LIKE 'Bob%')"
@@ -496,6 +505,7 @@ class TestPassesDemarrage(unittest.TestCase):
             _base.connexion.execute(
                 "UPDATE suivi_activite SET dossier_id = NULL"
             )
+            _base.connexion.execute("DELETE FROM dossier_personne")
             _base.connexion.execute("DELETE FROM dossier")
             _base.connexion.commit()
         finally:

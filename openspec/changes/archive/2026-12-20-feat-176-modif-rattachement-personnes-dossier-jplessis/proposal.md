@@ -32,7 +32,7 @@ et les manipuler depuis l'écran du dossier comme les événements.
     coordonnées et ses autres dossiers) ;
   - clic sur la ligne : ouvre la **modification de la personne**
     (coordonnées et statut ; le nom n'est pas figé, il peut également être modifié) ;
-  - le contact principal porte un badge « contact principale » et ne
+  - le contact principal porte un badge « contact principal » et ne
     peut pas être détaché tant qu'il est principal ;
   - chaque ligne non principale propose de **définir la personne comme
     contact principal** (le principal précédent redevient une personne
@@ -48,10 +48,14 @@ et les manipuler depuis l'écran du dossier comme les événements.
   aucun choix de personne n'apparaît dans le formulaire d'événement ;
   à l'enregistrement depuis l'écran du dossier, la colonne technique
   `suivi_activite.personne_id` reçoit la personne principale.
-- Les filtres « personne » de la liste des dossiers (nom, téléphone,
-  email, statut) portent sur **toutes** les personnes rattachées au
-  dossier : un dossier apparaît si l'une de ses personnes correspond.
-  *(hypothèse soumise à validation)*
+- Le formulaire de **modification d'un dossier** (98) ne porte plus que
+  la **prestation** : les personnes du dossier (nom, coordonnées,
+  statut) se modifient désormais depuis l'écran du dossier, en cliquant
+  sur leur ligne dans « Personnes du dossier ».
+- Le filtre « personne » de la liste des dossiers porte sur toutes les
+  personnes rattachées (nom, téléphone, email, statut) : un dossier
+  apparaît si l'une de ses personnes correspond. *(hypothèse soumise à
+  validation, confirmée par l'utilisateurice)*
 
 ## Capabilities
 
