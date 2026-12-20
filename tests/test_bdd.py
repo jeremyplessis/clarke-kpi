@@ -31,6 +31,8 @@ from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tes
     SuiviRepository,
     CoordonneeObligatoireError,
     CoordonneeUtiliseError,
+    PersonneDejaRattacheeError,
+    PersonnePrincipaleError,
     ValeurObligatoireError,
     ValeurUtiliseeError,
 )
@@ -2077,6 +2079,9 @@ class TestRattachementRetroactif(unittest.TestCase):
         _lignes = self._base.connexion.execute(
             "SELECT COUNT(*) AS n FROM dossier"
         ).fetchone()
+        # La table d'association (us-176) référence le dossier : elle
+        # est vidée avec lui.
+        self._base.connexion.execute("DELETE FROM dossier_personne")
         self._base.connexion.execute(
             "DELETE FROM dossier"
         )
@@ -3242,3 +3247,157 @@ class TestMigrationActions142(unittest.TestCase):
             ),
             _apercu,
         )
+
+
+class TestPersonnesDossier(unittest.TestCase):
+    """Plusieurs personnes rattachées à un dossier, contact principal (176)."""
+
+    def setUp(self) -> None:
+        """Ouvre une base temporaire avec un dossier d'Alice."""
+        self._dossier_tmp = tempfile.TemporaryDirectory()
+        self._base = BaseDonnees(Path(self._dossier_tmp.name) / "test.sqlite3")
+        self._personnes = PersonneRepository(self._base)
+        self._dossiers = DossierRepository(self._base)
+        self._alice = self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",), ("alice@ex.fr",)
+        )
+        self._dossier_id = self._dossiers.creer(self._alice, "2026-06-28")
+        self._base.valider()
+
+    def tearDown(self) -> None:
+        """Ferme la base et supprime le dossier temporaire."""
+        self._base.fermer()
+        self._dossier_tmp.cleanup()
+
+    def _rattacher_bob(self) -> int:
+        """Rattache une seconde personne au dossier de test."""
+        _bob = self._personnes.obtenir_ou_creer(
+            "Bob Dupont", ("07 98 76 54 32",)
+        )
+        self._dossiers.rattacher_personne(self._dossier_id, _bob)
+        return _bob
+
+    def test_creation_dossier_rattache_la_personne_principale(self) -> None:
+        """Un dossier créé porte sa personne en rattachement principal."""
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(len(_rattachees), 1)
+        self.assertEqual(_rattachees[0]["personne_id"], self._alice)
+        self.assertTrue(_rattachees[0]["principale"])
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, self._alice)
+
+    def test_migration_idempotente(self) -> None:
+        """Une réouverture ne crée aucun rattachement supplémentaire."""
+        self._rattacher_bob()
+        self._base.valider()
+        _avant = self._dossiers.personnes_dossier(self._dossier_id)
+        self._base.fermer()
+        self._base = BaseDonnees(
+            Path(self._dossier_tmp.name) / "test.sqlite3"
+        )
+        self._dossiers = DossierRepository(self._base)
+        self._personnes = PersonneRepository(self._base)
+        _apres = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(_apres, _avant)
+
+    def test_rattacher_une_seconde_personne(self) -> None:
+        """La seconde personne est rattachée sans être principale."""
+        _bob = self._rattacher_bob()
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(len(_rattachees), 2)
+        # La principale d'abord.
+        self.assertEqual(_rattachees[0]["personne_id"], self._alice)
+        self.assertTrue(_rattachees[0]["principale"])
+        self.assertEqual(_rattachees[1]["personne_id"], _bob)
+        self.assertFalse(_rattachees[1]["principale"])
+        # Le principal est inchangé.
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, self._alice)
+
+    def test_rattacher_deux_fois_refuse(self) -> None:
+        """Une personne déjà rattachée au dossier est refusée."""
+        self._rattacher_bob()
+        _bob = self._personnes.trouver_par_nom("Bob Dupont")
+        assert _bob is not None
+        with self.assertRaises(PersonneDejaRattacheeError):
+            self._dossiers.rattacher_personne(self._dossier_id, _bob)
+
+    def test_detacher_une_personne_secondaire(self) -> None:
+        """Détacher retire le rattachement, pas la personne."""
+        _bob = self._rattacher_bob()
+        self._dossiers.detacher_personne(self._dossier_id, _bob)
+        self.assertEqual(
+            [
+                _r["personne_id"]
+                for _r in self._dossiers.personnes_dossier(self._dossier_id)
+            ],
+            [self._alice],
+        )
+        # La personne existe toujours avec ses coordonnées.
+        _personne = self._personnes.obtenir(_bob)
+        assert _personne is not None
+        self.assertEqual(_personne.nom, "Bob Dupont")
+        self.assertEqual(_personne.telephones, ("07 98 76 54 32",))
+
+    def test_detacher_principale_refuse(self) -> None:
+        """Le contact principal ne peut pas être détaché."""
+        with self.assertRaises(PersonnePrincipaleError):
+            self._dossiers.detacher_personne(self._dossier_id, self._alice)
+
+    def test_definir_personne_principale(self) -> None:
+        """La désignation déplace le badge et synchronise personne_id."""
+        _bob = self._rattacher_bob()
+        self._dossiers.definir_personne_principale(self._dossier_id, _bob)
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertTrue(_rattachees[0]["principale"])
+        self.assertEqual(_rattachees[0]["personne_id"], _bob)
+        self.assertEqual(
+            len([_r for _r in _rattachees if _r["principale"]]), 1
+        )
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, _bob)
+        # L'ancienne principale redevient détachable.
+        self._dossiers.detacher_personne(self._dossier_id, self._alice)
+        self.assertEqual(
+            [
+                _r["personne_id"]
+                for _r in self._dossiers.personnes_dossier(self._dossier_id)
+            ],
+            [_bob],
+        )
+
+    def test_carte_affiche_le_contact_principal(self) -> None:
+        """La carte porte le nom du contact principal (us-176)."""
+        self._rattacher_bob()
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "Alice Martin")
+        # Le filtre personne porte sur toutes les personnes rattachées.
+        self.assertIn("Bob Dupont", _carte["noms_tous"])
+        self.assertIn("07 98 76 54 32", _carte["telephone"])
+
+    def test_carte_apres_changement_de_principale(self) -> None:
+        """Après désignation, la carte affiche la nouvelle principale."""
+        _bob = self._rattacher_bob()
+        self._dossiers.definir_personne_principale(self._dossier_id, _bob)
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "Bob Dupont")
+
+    def test_carte_repli_sur_coordonnee_sans_nom(self) -> None:
+        """Sans nom exploitable, la carte montre téléphone puis email."""
+        self._base.connexion.execute(
+            "UPDATE personne SET nom = '' WHERE id = ?", (self._alice,)
+        )
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "06 12 34 56 78")
+
+    def test_suppression_dossier_purge_les_rattachements(self) -> None:
+        """Supprimer un dossier supprime aussi ses rattachements."""
+        self._rattacher_bob()
+        self._dossiers.supprimer(self._dossier_id)
+        _reste = self._base.connexion.execute(
+            "SELECT COUNT(*) AS n FROM dossier_personne"
+        ).fetchone()
+        self.assertEqual(int(_reste["n"]), 0)

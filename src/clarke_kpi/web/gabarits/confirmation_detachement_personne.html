@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titre %}Détacher une personne{% endblock %}
+{% set onglet_actif = "evenements" %}
+
+{% block contenu %}
+
+<div class="carte">
+  <h2 class="section">Confirmer le détachement</h2>
+  <p>
+    Détacher <strong>{{ nom }}</strong> du dossier ?
+  </p>
+  {% if principale %}
+  <p class="aide">
+    Cette personne est le <strong>contact principal</strong> du dossier :
+    elle ne peut pas être détachée tant qu'elle est principale. Définissez
+    d'abord un autre contact principal (bouton ⭐ de sa ligne), puis
+    détachez-la.
+  </p>
+  <div class="actions">
+    <a class="discret" href="/dossier/{{ identifiant }}">
+      Non, revenir au dossier</a>
+  </div>
+  {% else %}
+  <p class="aide">
+    La personne reste enregistrée avec ses coordonnées et ses autres
+    dossiers : seul son rattachement à ce dossier disparaît. Elle pourra
+    être rattachée de nouveau à tout moment.
+  </p>
+  <form method="post"
+        action="/dossier/{{ identifiant }}/personne/{{ personne_id }}/detacher">
+    <div class="actions">
+      <button type="submit" class="primaire">Oui, détacher</button>
+      <a class="discret" href="/dossier/{{ identifiant }}">
+        Non, revenir au dossier</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+{% endblock %}

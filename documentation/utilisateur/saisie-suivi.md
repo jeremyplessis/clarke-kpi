@@ -147,6 +147,38 @@ L'écran d'un dossier récapitule tout ce qui concerne la demande :
   événement le **réouvre** automatiquement ;
 - le lien « **← Tous les dossiers** » pour revenir à la liste.
 
+### 👥 Les personnes du dossier
+
+Un même dossier peut concerner **plusieurs personnes** — un couple, une
+famille. L'écran du dossier les affiche dans une section « **Personnes
+du dossier** », sous la même forme que les événements :
+
+- l'une d'elles est le **contact principal** 🔵 : c'est son nom (à
+  défaut son téléphone, puis son email, puis son Instagram) qui
+  apparaît sur la carte du dossier dans la liste ;
+- le lien « **Ajouter une personne** » ouvre un formulaire identique au
+  bloc personne de « + Dossier » : saisissez un nom — une personne
+  connue est reconnue (ses coordonnées remontent) et rattachée telle
+  quelle ; une personne nouvelle est créée (au moins une coordonnée
+  obligatoire) — puis rattachée au dossier ;
+- **un clic n'importe où sur la ligne** d'une personne ouvre sa fiche
+  (nom, coordonnées, statut) pour la corriger — modifier le nom
+  conserve ses coordonnées, et un nom déjà porté par une autre personne
+  est refusé ;
+- l'**icône 🗑️** en début de ligne **détache** la personne du dossier
+  (après confirmation) : elle reste enregistrée avec ses coordonnées et
+  ses autres dossiers, et pourra être rattachée de nouveau à tout
+  moment ;
+- le bouton **⭐** désigne la personne comme contact principal : le
+  principal précédent redevient une personne ordinaire du dossier. Le
+  contact principal ne peut pas être détaché tant qu'il est principal :
+  définissez d'abord un autre contact principal (⭐).
+
+> 📝 **Exemple** — Un dossier « Mariage » ouvert pour Justine Têtu :
+> « Ajouter une personne » → « Marc Dupont » (connu, avec son numéro) →
+> rattaché. ⭐ sur Marc : la carte du dossier affiche désormais
+> « Marc Dupont », et Justine reste rattachée au dossier.
+
 ### ✍️ Le formulaire d'événement
 
 Que vous **ajoutiez** un événement ou **corrigiez** un événement existant
@@ -176,10 +208,11 @@ formulaire affiche ses valeurs enregistrées.)
 La **personne** (nom, coordonnées) et la **prestation** (nom et
 détail) ne s'y saisissent pas : elles sont portées par le **dossier**
 d'ouverture. L'ajout d'un événement n'est possible que depuis l'écran
-d'un dossier, et l'événement enregistré porte la personne et la
-prestation de ce dossier. La correction d'un événement ne peut donc ni
-changer sa personne, ni changer sa prestation : pour cela, corrigez le
-dossier (icône ✏️).
+d'un dossier, et l'événement enregistré porte la prestation de ce
+dossier. La correction d'un événement ne peut donc ni changer sa
+personne, ni changer sa prestation : la prestation se corrige par
+l'icône ✏️ du dossier, et les personnes se gèrent dans la section
+« Personnes du dossier » de son écran.
 
 > 📝 **Exemple** — Depuis le dossier de Justine (prestation
 > « Mariage — Samedi »), vous cliquez « Ajouter un événement »,
@@ -190,7 +223,8 @@ dossier (icône ✏️).
 
 Le formulaire ne comporte **pas de champ statut** : le type prospect ou
 client appartient à la personne (il se règle à la création du dossier ou
-par l'icône ✏️ du dossier), pas aux événements.
+dans la fiche de la personne, ouverte par un clic sur sa ligne dans
+« Personnes du dossier »), pas aux événements.
 
 Il ne comporte **pas non plus de champ dossier** : le rattachement d'un
 événement à son dossier ne se choisit pas. Depuis l'écran d'un dossier,
@@ -233,7 +267,7 @@ avec les valeurs actuelles :
 
 | Bloc | Champs modifiables | Règles |
 |---|---|---|
-| Personne | téléphones, emails, comptes Instagram (lignes dynamiques : « + » ajoute une ligne, 🗑️ la retire), statut | le **nom est figé** (un dossier ne change pas de personne) ; une coordonnée déjà portée par un autre contact est refusée ; la personne doit conserver **au moins une** coordonnée ; une cliente ne peut pas redevenir « prospect » (définitif 🟢) |
+| Personnes du dossier | — (rappel en lecture seule) | les personnes se modifient depuis l'écran du dossier, en cliquant sur leur ligne dans « Personnes du dossier » (voir ci-dessus) |
 | Prestation | la prestation | une seule liste propose les prestations existantes, affichées « Nom — Détails » ou « Nom » seul ; la prestation du dossier est pré-sélectionnée |
 
 À l'enregistrement, un bandeau « **Dossier modifié.** » s'affiche et
@@ -388,7 +422,10 @@ jour, et un dossier fermé (Confirmation, Refus ou Ghost) n'alerte plus.
   n'est plus filtrée par elles) ; seule la recherche
   **« Personne… »** est conservée ;
 - les filtres s'appliquent aux **dossiers** : un dossier correspond dès
-  qu'un de ses événements (ou un champ de la personne) correspond.
+  qu'un de ses événements (ou un champ de la personne) correspond —
+  depuis us-176, les filtres de personnes (nom, téléphone, email,
+  statut) portent sur **toutes** les personnes rattachées au dossier,
+  principale comme secondaires.
 
 ### 🗑️ Supprimer un dossier
 

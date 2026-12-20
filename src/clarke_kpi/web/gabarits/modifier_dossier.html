@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_coordonnees.html" import liste_coordonnees %}
 {% block titre %}Clarke KPI — modifier le dossier{% endblock %}
 {% set onglet_actif = "evenements" %}
 {% set _url_abandon = "/" if retour_liste else "/dossier/" ~ identifiant %}
@@ -36,29 +35,18 @@
   </div>
   {% endif %}
 
+  {# Depuis us-176, la modification du dossier ne porte que sur la
+     prestation : les personnes du dossier se gèrent depuis l'écran du
+     dossier (ajout, modification, détachement, contact principal). #}
   <form method="post" action="/dossier/{{ identifiant }}/modifier" novalidate>
 
     <fieldset>
-      <legend>Personne</legend>
+      <legend>Personnes du dossier</legend>
       <p class="aide">
-        Le nom est figé : le dossier ne peut pas être réaffecté à une autre
-        personne. Le statut ne peut pas faire revenir une cliente en
-        « prospect ».
+        Dossier de <strong>{{ personne.nom if personne else "?" }}</strong>.
+        Les personnes rattachées se modifient depuis l'écran du dossier,
+        en cliquant sur leur ligne dans « Personnes du dossier ».
       </p>
-      <div class="grille">
-        <div>
-          <label for="personne">Nom</label>
-          <input type="text" id="personne" value="{{ personne.nom }}"
-                 disabled autocomplete="off">
-        </div>
-        {{ liste_coordonnees('telephone', 'Téléphone', 'tel', valeurs.telephone, erreurs.telephone if erreurs is defined else '') }}
-        {{ liste_coordonnees('email', 'Email', 'email', valeurs.email, erreurs.email if erreurs is defined else '') }}
-        {{ liste_coordonnees('instagram', 'Instagram', 'text', valeurs.instagram, erreurs.instagram if erreurs is defined else '') }}
-        <p class="aide">Plusieurs numéros, emails et comptes Instagram possibles :
-        le bouton « + » ajoute une ligne, la poubelle la retire. La
-        personne doit garder au moins une coordonnée.</p>
-        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
-      </div>
     </fieldset>
 
     <fieldset>

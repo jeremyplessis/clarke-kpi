@@ -142,6 +142,17 @@ CREATE TABLE IF NOT EXISTS dossier (
 );
 CREATE INDEX IF NOT EXISTS idx_dossier_personne ON dossier(personne_id);
 
+CREATE TABLE IF NOT EXISTS dossier_personne (
+    dossier_id INTEGER NOT NULL REFERENCES dossier(id),
+    personne_id INTEGER NOT NULL REFERENCES personne(id),
+    principale INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(dossier_id, personne_id)
+);
+CREATE INDEX IF NOT EXISTS idx_dossier_personne_personne
+    ON dossier_personne(personne_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_dossier_personne_principale
+    ON dossier_personne(dossier_id) WHERE principale = 1;
+
 CREATE TABLE IF NOT EXISTS parametre (
     nom TEXT PRIMARY KEY,
     valeur TEXT NOT NULL
@@ -471,6 +482,7 @@ class BaseDonnees:
         for _, _requete in MIGRATIONS_INDEX:
             self.connexion.execute(_requete)
         self._migrer_coordonnees_personne()
+        self._migrer_personnes_dossier()
         self._migrer_donnees_dossier()
         self._migrer_actions_deux_listes()
         self.connexion.commit()
@@ -529,6 +541,59 @@ class BaseDonnees:
         except Exception:
             self.connexion.execute("ROLLBACK")
             raise
+
+    def _migrer_personnes_dossier(self) -> None:
+        """Peuple ``dossier_personne`` depuis ``dossier.personne_id``.
+
+        Bases au format antérieur à us-176 (une personne par dossier,
+        en colonne) : chaque dossier reçoit une ligne de rattachement
+        principale pour sa personne actuelle. Idempotente : un dossier
+        déjà rattaché à sa personne (ou ayant déjà une personne
+        principale) n'est pas touché, et un second démarrage n'écrit
+        rien. La colonne ``dossier.personne_id`` est ensuite resynchronisée
+        sur la personne principale de la table d'association (réparation
+        d'une éventuelle désynchronisation).
+
+        Une table ``dossier`` héritée sans clé primaire déclarée (base
+        reconstruite à l'ancienne, sans index sur ``id``) rend la
+        référence inutilisable : la passe est sautée, la colonne
+        ``personne_id`` restant la source de fait.
+        """
+        _colonnes = self.connexion.execute(
+            "PRAGMA table_info(dossier)"
+        ).fetchall()
+        if not any(_colonne["pk"] for _colonne in _colonnes):
+            return
+        self.connexion.execute(
+            """
+            INSERT INTO dossier_personne (dossier_id, personne_id, principale)
+            SELECT d.id, d.personne_id, 1
+            FROM dossier d
+            WHERE d.personne_id IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM dossier_personne dp
+                  WHERE dp.dossier_id = d.id
+                    AND dp.personne_id = d.personne_id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM dossier_personne dp2
+                  WHERE dp2.dossier_id = d.id AND dp2.principale = 1
+              )
+            """
+        )
+        self.connexion.execute(
+            """
+            UPDATE dossier
+            SET personne_id = (
+                SELECT dp.personne_id FROM dossier_personne dp
+                WHERE dp.dossier_id = dossier.id AND dp.principale = 1
+            )
+            WHERE EXISTS (
+                SELECT 1 FROM dossier_personne dp
+                WHERE dp.dossier_id = dossier.id AND dp.principale = 1
+            )
+            """
+        )
 
     def _migrer_prestation_couples(self) -> None:
         """Reconstruit la table ``prestation`` en entité (nom, détail).

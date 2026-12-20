@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_coordonnees.html" import liste_coordonnees %}
+{% block titre %}Clarke KPI — personne du dossier{% endblock %}
+{% set onglet_actif = "evenements" %}
+{% set _err_tel = erreurs.get('telephone', '') if erreurs is defined else '' %}
+{% set _err_email = erreurs.get('email', '') if erreurs is defined else '' %}
+{% set _err_insta = erreurs.get('instagram', '') if erreurs is defined else '' %}
+{% set _mode_modifier = mode == "modifier" %}
+{% set _action = "/dossier/" ~ identifiant ~ "/personne/"
+                 ~ (personne_id ~ "/modifier" if _mode_modifier else "ajouter") %}
+{% set _retour = "/dossier/" ~ identifiant %}
+
+{% macro champ_select(_nom, _libelle, _options, _valeur, _defaut='') %}
+<div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
+  <label for="{{ _nom }}">{{ _libelle }}</label>
+  <select id="{{ _nom }}" name="{{ _nom }}"{% if _defaut %} data-defaut="{{ _defaut }}"{% endif %}>
+    {% if not _defaut %}<option value="">—</option>{% endif %}
+    {% for _option in _options %}
+    <option value="{{ _option }}" {% if _option == _valeur %}selected{% endif %}>{{ _option }}</option>
+    {% endfor %}
+    {% if _valeur and _valeur not in _options %}
+    <option value="{{ _valeur }}" selected>{{ _valeur }}</option>
+    {% endif %}
+  </select>
+  {% if erreurs is defined and erreurs.get(_nom) %}
+  <p class="message-erreur">{{ erreurs[_nom] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block contenu %}
+
+<div class="carte">
+  <div class="entete-formulaire">
+    <h2 class="section">
+      {% if _mode_modifier %}Modifier la personne{% else %}Ajouter une personne{% endif %}
+    </h2>
+    <a class="discret" href="{{ _retour }}">Fermer</a>
+  </div>
+
+  {% if erreurs is defined and erreurs %}
+  <div class="bandeau bandeau-erreur">
+    Rien n'a été enregistré : corrigez les champs signalés ci-dessous.
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ _action }}" novalidate>
+
+    <fieldset>
+      <legend>Personne</legend>
+      <div class="grille">
+        <div class="{% if erreurs is defined and erreurs.get('personne') %}champ-erreur{% endif %}">
+          <label for="personne">Nom</label>
+          <input type="text" id="personne" name="personne" list="personnes"
+                 value="{{ valeurs.personne }}" required autocomplete="off">
+          <datalist id="personnes">
+            {% for _nom in personnes %}
+            <option value="{{ _nom }}"></option>
+            {% endfor %}
+          </datalist>
+          {% if _mode_modifier %}
+          <p class="aide">Le nom peut être modifié ; il ne doit pas
+          correspondre à une autre personne connue.</p>
+          {% else %}
+          <p class="aide">Une personne connue sera reconnue, ses
+          informations remontent automatiquement et elle est rattachée
+          telle quelle. Une personne nouvelle est créée.</p>
+          {% endif %}
+          {% if erreurs is defined and erreurs.get('personne') %}
+          <p class="message-erreur">{{ erreurs.personne }}</p>
+          {% endif %}
+        </div>
+        {{ liste_coordonnees('telephone', 'Téléphone', 'tel', valeurs.telephone, _err_tel) }}
+        {{ liste_coordonnees('email', 'Email', 'email', valeurs.email, _err_email) }}
+        {{ liste_coordonnees('instagram', 'Instagram', 'text', valeurs.instagram, _err_insta) }}
+        <p class="aide">Plusieurs numéros, emails et comptes Instagram possibles :
+        le bouton « + » ajoute une ligne, la poubelle la retire. La
+        personne doit garder au moins une coordonnée.</p>
+        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
+        <p class="aide">Remonte automatiquement (statut dérivé) pour une
+        personne connue ; une cliente ne revient pas « prospect ».</p>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="primaire">
+        {% if _mode_modifier %}Enregistrer{% else %}Rattacher au dossier{% endif %}
+      </button>
+      <a class="discret" href="{{ _retour }}">Annuler</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="personnes-connues">{{ personnes_connues | tojson }}</script>
+<script>
+  (function () {
+    "use strict";
+    var donnees = JSON.parse(
+      document.getElementById("personnes-connues").textContent
+    );
+    var cle = function (valeur) {
+      return valeur.normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, "");
+    };
+    var champNom = document.getElementById("personne");
+    var champStatut = document.getElementById("statut_contact");
+    /* Modification d'une personne (us-176) : la remontée rempli les
+       listes quand le nom est reconnu, mais ne les vide jamais — le
+       nom n'est qu'une donnée de la fiche, pas son identifiant. */
+    var modification = {% if _mode_modifier %}true{% else %}false{% endif %};
+    var remonte = function () {
+      var _cle = cle(champNom.value);
+      var _personne = null;
+      for (var _i = 0; _i < donnees.length; _i++) {
+        if (donnees[_i].cle === _cle) {
+          _personne = donnees[_i];
+          break;
+        }
+      }
+      if (_personne) {
+        /* Chaque coordonnée sur sa propre ligne (us-175). */
+        definirLignesCoordonnees("telephone", _personne.telephone);
+        definirLignesCoordonnees("email", _personne.email);
+        definirLignesCoordonnees("instagram", _personne.instagram);
+        if (_personne.statut) {
+          if (!champStatut.querySelector(
+            'option[value="' + _personne.statut + '"]'
+          )) {
+            var _option = document.createElement("option");
+            _option.value = _personne.statut;
+            _option.textContent = _personne.statut;
+            champStatut.appendChild(_option);
+          }
+          champStatut.value = _personne.statut;
+        } else {
+          champStatut.value = champStatut.dataset.defaut || "";
+        }
+      } else if (!modification) {
+        /* Une seule zone vide par type (us-175), création seule :
+           en modification, les lignes saisies sont conservées. */
+        definirLignesCoordonnees("telephone", []);
+        definirLignesCoordonnees("email", []);
+        definirLignesCoordonnees("instagram", []);
+        champStatut.value = champStatut.dataset.defaut || "";
+      }
+    };
+    champNom.addEventListener("input", remonte);
+  })();
+</script>
+{% endblock %}

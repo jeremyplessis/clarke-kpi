@@ -181,6 +181,39 @@ class CoordonneeObligatoireError(Exception):
         )
 
 
+class PersonneDejaRattacheeError(Exception):
+    """Levée quand on rattache au dossier une personne déjà rattachée (176).
+
+    Une personne ne peut figurer qu'une fois dans les personnes d'un
+    dossier : la table d'association porte une contrainte d'unicité
+    (dossier, personne) que l'écriture ne tente même pas de violer.
+    """
+
+    def __init__(self, _nom: str) -> None:
+        """Mémorise le nom de la personne déjà rattachée."""
+        self.nom = _nom
+        super().__init__(
+            f"« {_nom} » est déjà rattachée à ce dossier."
+        )
+
+
+class PersonnePrincipaleError(Exception):
+    """Levée quand on tente de détacher le contact principal (176).
+
+    Le contact principal ne peut pas être détaché tant qu'il est
+    principal : il faut d'abord définir un autre contact principal.
+    """
+
+    def __init__(self, _nom: str) -> None:
+        """Mémorise le nom du contact principal à préserver."""
+        self.nom = _nom
+        super().__init__(
+            f"« {_nom} » est le contact principal du dossier : "
+            "définissez d'abord un autre contact principal pour le "
+            "détacher."
+        )
+
+
 #: Types de coordonnées d'une personne : tables porteuses (us-175).
 #: Tuple de liste blanche : toute requête ciblant l'une de ces tables
 #: passe par lui (même convention que TABLES_REFERENTIELLES).
@@ -1098,6 +1131,18 @@ class PersonneRepository:
         _ligne = _curseur.fetchone()
         return _ligne["id"] if _ligne else None
 
+    def renommer(self, _identifiant: int, _nom: str) -> None:
+        """Renomme une personne existante (us-176).
+
+        L'écriture est directe : le contrôle anti-doublon (unicité du
+        nom normalisé parmi les autres personnes) relève de l'appelante,
+        qui réaffiche alors son formulaire avec l'erreur.
+        """
+        self._base.connexion.execute(
+            "UPDATE personne SET nom = ? WHERE id = ?",
+            (_nom.strip(), _identifiant),
+        )
+
     @staticmethod
     def normaliser_nom(_nom: str) -> str:
         """Normalise un nom pour la comparaison anti-doublon.
@@ -1150,6 +1195,154 @@ class DossierRepository:
             LEFT JOIN prestation pe ON pe.id = d.prestation_id
             """
 
+    # --- Personnes rattachées au dossier (us-176) ---
+
+    def rattacher_personne(
+        self, _dossier_id: int, _personne_id: int, _principale: bool = False
+    ) -> None:
+        """Rattache une personne à un dossier (us-176).
+
+        Une même personne ne peut pas être rattachée deux fois au même
+        dossier ; une personne rattachée principale est unique par
+        dossier (index partiel). L'écriture se fait dans la transaction
+        en cours (l'appelante valide ou annule).
+
+        :param _principale: la personne devient le contact principal ;
+            la colonne ``dossier.personne_id`` est synchronisée.
+        :raises PersonneDejaRattacheeError: si la personne est déjà
+            rattachée à ce dossier.
+        :raises ValueError: si le dossier est inconnu.
+        """
+        _dossier = self.obtenir(_dossier_id)
+        if _dossier is None:
+            raise ValueError(f"Dossier inconnu : {_dossier_id}")
+        _nom = self._base.connexion.execute(
+            "SELECT nom FROM personne WHERE id = ?", (_personne_id,)
+        ).fetchone()
+        if _nom is None:
+            raise ValueError(f"Personne inconnue : {_personne_id}")
+        _deja = self._base.connexion.execute(
+            "SELECT 1 FROM dossier_personne "
+            "WHERE dossier_id = ? AND personne_id = ?",
+            (_dossier_id, _personne_id),
+        ).fetchone()
+        if _deja:
+            raise PersonneDejaRattacheeError(str(_nom["nom"]))
+        if _principale:
+            # Rattachement initial en principale : la ligne est posée
+            # d'abord, la synchronisation de ``dossier.personne_id``
+            # suit (la désignation générale exige une ligne existante).
+            self._base.connexion.execute(
+                "INSERT INTO dossier_personne "
+                "(dossier_id, personne_id, principale) VALUES (?, ?, 1)",
+                (_dossier_id, _personne_id),
+            )
+            self._base.connexion.execute(
+                "UPDATE dossier SET personne_id = ? WHERE id = ?",
+                (_personne_id, _dossier_id),
+            )
+            return
+        self._base.connexion.execute(
+            "INSERT INTO dossier_personne "
+            "(dossier_id, personne_id, principale) VALUES (?, ?, 0)",
+            (_dossier_id, _personne_id),
+        )
+
+    def detacher_personne(self, _dossier_id: int, _personne_id: int) -> None:
+        """Détache une personne d'un dossier (us-176).
+
+        La personne reste en base avec ses coordonnées et ses autres
+        dossiers : seul le rattachement disparaît.
+
+        :raises PersonnePrincipaleError: si la personne est le contact
+            principal du dossier (le détacher est refusé).
+        :raises ValueError: si la personne n'est pas rattachée à ce
+            dossier ou si le dossier est inconnu.
+        """
+        _rattachee = self._base.connexion.execute(
+            "SELECT dp.principale AS principale, p.nom AS nom "
+            "FROM dossier_personne dp "
+            "JOIN personne p ON p.id = dp.personne_id "
+            "WHERE dp.dossier_id = ? AND dp.personne_id = ?",
+            (_dossier_id, _personne_id),
+        ).fetchone()
+        if _rattachee is None:
+            raise ValueError(
+                f"Personne {_personne_id} non rattachée au dossier "
+                f"{_dossier_id}."
+            )
+        if _rattachee["principale"]:
+            raise PersonnePrincipaleError(str(_rattachee["nom"]))
+        self._base.connexion.execute(
+            "DELETE FROM dossier_personne "
+            "WHERE dossier_id = ? AND personne_id = ?",
+            (_dossier_id, _personne_id),
+        )
+
+    def definir_personne_principale(
+        self, _dossier_id: int, _personne_id: int
+    ) -> None:
+        """Désigne le contact principal d'un dossier (us-176).
+
+        La personne doit être rattachée au dossier ; elle devient
+        l'unique personne principale (l'index partiel le garantit) et
+        la colonne ``dossier.personne_id`` est synchronisée dans la
+        même transaction.
+
+        :raises ValueError: si la personne n'est pas rattachée à ce
+            dossier ou si le dossier est inconnu.
+        """
+        _rattachee = self._base.connexion.execute(
+            "SELECT 1 FROM dossier_personne "
+            "WHERE dossier_id = ? AND personne_id = ?",
+            (_dossier_id, _personne_id),
+        ).fetchone()
+        if _rattachee is None:
+            raise ValueError(
+                f"Personne {_personne_id} non rattachée au dossier "
+                f"{_dossier_id}."
+            )
+        self._base.connexion.execute(
+            "UPDATE dossier_personne SET principale = 0 WHERE dossier_id = ?",
+            (_dossier_id,),
+        )
+        self._base.connexion.execute(
+            "UPDATE dossier_personne SET principale = 1 "
+            "WHERE dossier_id = ? AND personne_id = ?",
+            (_dossier_id, _personne_id),
+        )
+        self._base.connexion.execute(
+            "UPDATE dossier SET personne_id = ? WHERE id = ?",
+            (_personne_id, _dossier_id),
+        )
+
+    def personnes_dossier(self, _dossier_id: int) -> list[dict]:
+        """Personnes rattachées à un dossier, principale d'abord (us-176).
+
+        :returns: une liste de dictionnaires ``personne_id``, ``nom``,
+            ``principale`` (booléen), triée principale d'abord puis par
+            nom.
+        """
+        _lignes = self._base.connexion.execute(
+            """
+            SELECT dp.personne_id AS personne_id, p.nom AS nom,
+                   dp.principale AS principale
+            FROM dossier_personne dp
+            JOIN personne p ON p.id = dp.personne_id
+            WHERE dp.dossier_id = ?
+            ORDER BY dp.principale DESC, p.nom
+            """,
+            (_dossier_id,),
+        ).fetchall()
+        return [
+            {
+                "personne_id": int(_ligne["personne_id"]),
+                "nom": str(_ligne["nom"]),
+                "principale": bool(_ligne["principale"]),
+            }
+            for _ligne in _lignes
+        ]
+
     def creer(
         self,
         _personne_id: int,
@@ -1159,7 +1352,8 @@ class DossierRepository:
     ) -> int:
         """Crée un dossier et retourne son identifiant.
 
-        :param _personne_id: personne concernée par la demande.
+        :param _personne_id: personne concernée par la demande ; elle
+            devient le contact principal du dossier (us-176).
         :param _date_ouverture: date ISO de l'événement ouvrant le dossier.
         :param _prestation_id: prestation demandée, si connue.
         :param _libelle: libellé libre, facultatif.
@@ -1170,7 +1364,9 @@ class DossierRepository:
             "VALUES (?, ?, ?, ?)",
             (_personne_id, _prestation_id, _date_ouverture, _libelle),
         )
-        return int(_curseur.lastrowid)
+        _dossier_id = int(_curseur.lastrowid)
+        self.rattacher_personne(_dossier_id, _personne_id, _principale=True)
+        return _dossier_id
 
     def _vers_dossier(self, _ligne) -> Dossier:
         """Construit un dossier depuis une ligne de lecture SQL."""
@@ -1242,11 +1438,16 @@ class DossierRepository:
     def lister_cartes(self) -> list[dict]:
         """Cartes de dossiers pour l'écran « Evénements » (R7).
 
-        Chaque carte porte : personne, statut dérivé de la personne
-        (dernier statut connu de ses événements), prestation et détail,
-        état déduit, date du dernier événement et nombre de jours sans
-        mouvement. L'état et les signaux sont précalculés ici pour que
-        le filtrage et le rendu restent de simples lectures.
+        Chaque carte porte : le contact principal (nom — à défaut son
+        téléphone, son email, son compte Instagram, us-176), statut
+        dérivé du contact principal, prestation et détail, état déduit,
+        date du dernier événement et nombre de jours sans mouvement.
+        Les clés « noms_tous », « telephone », « email » et « statuts »
+        agrègent **toutes** les personnes rattachées (us-176) : les
+        filtres de personnes les lisent, un dossier apparaît dès qu'une
+        de ses personnes correspond. L'état et les signaux sont
+        précalculés ici pour que le filtrage et le rendu restent de
+        simples lectures.
         """
         _curseur = self._base.connexion.execute(
             self.REQUETE_LECTURE
@@ -1255,27 +1456,57 @@ class DossierRepository:
         _cartes: list[dict] = []
         for _ligne in _curseur.fetchall():
             _dossier = self._vers_dossier(_ligne)
-            _personne = self._base.connexion.execute(
-                "SELECT nom FROM personne WHERE id = ?",
-                (_dossier.personne_id,),
-            ).fetchone()
+            # Personnes rattachées (us-176) : la première est le
+            # contact principal ; l'historique (dossier sans rattachement
+            # résiduel) retombe sur la colonne personne_id.
+            _rattachees = self.personnes_dossier(_dossier.id)
+            _principale_id = (
+                _rattachees[0]["personne_id"]
+                if _rattachees and _rattachees[0]["principale"]
+                else _dossier.personne_id
+            )
+            _personnes = PersonneRepository(self._base)
+            _principale = _personnes.obtenir(_principale_id)
             _derniere = self.date_dernier_evenement(_dossier.id)
-            # Coordonnées portées par la personne (us-175) : toutes les
-            # valeurs de chaque type, jointes pour le filtrage texte.
-            _coordonnees = PersonneRepository(
-                self._base
-            )._lister_coordonnees(_dossier.personne_id)
+            # Agrégat des coordonnées et noms de toutes les personnes
+            # rattachées (us-176) : jointes pour le filtrage texte.
+            _noms: list[str] = []
+            _telephones: list[str] = []
+            _emails: list[str] = []
+            _statuts: list[str] = []
+            for _rattachee in _rattachees or [{"personne_id": _principale_id}]:
+                _pid = int(_rattachee["personne_id"])
+                _info = _personnes.obtenir(_pid)
+                if _info is None:
+                    continue
+                _noms.append(_info.nom)
+                _telephones.extend(_info.telephones)
+                _emails.extend(_info.emails)
+                if _info.statut:
+                    _statuts.append(_info.statut)
+            # Nom affiché (us-176) : nom du contact principal, à défaut
+            # son premier téléphone, sa première adresse email, son
+            # compte Instagram.
+            _nom_affiche = ""
+            if _principale is not None:
+                _nom_affiche = (
+                    _principale.nom
+                    or next(iter(_principale.telephones), "")
+                    or next(iter(_principale.emails), "")
+                    or next(iter(_principale.instagram), "")
+                )
             _cartes.append({
                 "id": _dossier.id,
-                "personne": _personne["nom"] if _personne else "?",
-                "telephone":
-                    " ".join(_coordonnees["personne_telephone"]),
-                "email":
-                    " ".join(_coordonnees["personne_email"]),
-                "statut": self.statut_personne(_dossier.personne_id),
+                "personne": _nom_affiche or "?",
+                "personne_id": _principale_id,
+                "noms_tous": " ".join(_noms),
+                "telephone": " ".join(_telephones),
+                "email": " ".join(_emails),
+                "statut": self.statut_personne(_principale_id),
                 "statut_role": self.statut_obligatoire_personne(
-                    _dossier.personne_id
+                    _principale_id
                 ),
+                "statuts": tuple(_statuts),
                 "prestation": _dossier.prestation,
                 "detail": _dossier.prestation_detail,
                 "etat": self.etat_affichage(_dossier.id),
@@ -1669,6 +1900,10 @@ class DossierRepository:
         ).fetchone()
         if _ligne is None:
             raise ValueError(f"Dossier inconnu : {_identifiant}")
+        self._base.connexion.execute(
+            "DELETE FROM dossier_personne WHERE dossier_id = ?",
+            (_identifiant,),
+        )
         self._base.connexion.execute(
             "DELETE FROM suivi_activite WHERE dossier_id = ?",
             (_identifiant,),

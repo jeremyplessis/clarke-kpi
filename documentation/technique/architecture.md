@@ -264,6 +264,8 @@ calculs. Le suivi d'une entreprise est stocké tel quel ; l'ajout d'une colonne
 
 ### 📂 Dossiers : contacts et parcours (D2)
 
+#### 📂 Dossiers : contacts et parcours (D2)
+
 Un **dossier** représente une demande et les événements qui en découlent. Il
 est porté par la table `dossier` (`personne_id`, `prestation_id` nullable,
 `date_ouverture`, `libelle` nullable) et référencé par
@@ -310,6 +312,33 @@ Les colonnes D2 sont ajoutées par migration idempotente dans
 `_migrer_schema()` (pattern `PRAGMA table_info` déjà utilisé pour
 `ordre_saisie`) : les bases existantes gardent `dossier_id` NULL partout et
 aucun événement n'est modifié.
+
+#### 👥 Plusieurs personnes par dossier (us-176)
+
+La table `dossier_personne` (`dossier_id`, `personne_id`, `principale`)
+associe plusieurs personnes à un dossier, la personne principale
+d'abord (`ORDER BY principale DESC, nom`) :
+
+- **Création** : `DossierRepository.creer()` insère la ligne principale ;
+- **Ajout** : `POST /dossier/{id}/personne/ajouter` — personne connue
+  rattachée telle quelle, personne nouvelle créée ;
+- **Détachement** : `POST /dossier/{id}/personne/{pid}/detacher` — refus
+  pour le contact principal (`PersonnePrincipaleError`) ;
+- **Désignation** : `POST /dossier/{id}/personne/{pid}/principale` ;
+- **Modification** : `GET/POST /dossier/{id}/personne/{pid}/modifier`
+  (nom, coordonnées, statut — nom modifiable, coordonnées conservées).
+
+La colonne `dossier.personne_id` reste **synchronisée** avec la
+personne principale (mise à jour dans la même transaction que la
+désignation) : les requêtes existantes (cartes, filtres, cycle de vie)
+continuent de lire `dossier → personne` sans réécriture. La migration
+idempotente `_migrer_personnes_dossier()` peuple `dossier_personne`
+depuis `dossier.personne_id` au démarrage (avec garde sur table
+`dossier` sans clé primaire déclarée). Depuis us-176, le formulaire de
+modification d'un dossier ne porte plus que la prestation : les
+personnes se gèrent depuis les lignes de l'écran du dossier, et la
+remontée automatique du formulaire de personne ne vide jamais les
+listes saisies.
 
 #### 🔄 Cycle de vie et fermeture explicite (amendement R1-R7)
 
