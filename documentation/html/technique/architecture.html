@@ -498,6 +498,7 @@ renommage ne casse ni le moteur KPI ni le cycle de vie — voir
 calculs. Le suivi d'une entreprise est stocké tel quel ; l'ajout d'une colonne
 <code>entreprise_id</code> plus tard est envisageable si l'outil doit suivre plusieurs activités.</p>
 <h3>📂 Dossiers : contacts et parcours (D2)</h3>
+<h4>📂 Dossiers : contacts et parcours (D2)</h4>
 <p>Un <strong>dossier</strong> représente une demande et les événements qui en découlent. Il
 est porté par la table <code>dossier</code> (<code>personne_id</code>, <code>prestation_id</code> nullable,
 <code>date_ouverture</code>, <code>libelle</code> nullable) et référencé par
@@ -540,6 +541,67 @@ est porté par la table <code>dossier</code> (<code>personne_id</code>, <code>pr
 <code>_migrer_schema()</code> (pattern <code>PRAGMA table_info</code> déjà utilisé pour
 <code>ordre_saisie</code>) : les bases existantes gardent <code>dossier_id</code> NULL partout et
 aucun événement n'est modifié.</p>
+<h4>👥 Plusieurs personnes par dossier (us-176)</h4>
+<p>La table <code>dossier_personne</code> (<code>dossier_id</code>, <code>personne_id</code>, <code>principale</code>)
+associe plusieurs personnes à un dossier, la personne principale
+d'abord (<code>ORDER BY principale DESC, nom</code>) :</p>
+<ul>
+<li><strong>Création</strong> : <code>DossierRepository.creer()</code> insère la ligne principale ;</li>
+<li><strong>Ajout</strong> : <code>POST /dossier/{id}/personne/ajouter</code> — personne connue
+  rattachée telle quelle, personne nouvelle créée ;</li>
+<li><strong>Détachement</strong> : <code>POST /dossier/{id}/personne/{pid}/detacher</code> — refus
+  pour le contact principal (<code>PersonnePrincipaleError</code>) ;</li>
+<li><strong>Désignation</strong> : <code>POST /dossier/{id}/personne/{pid}/principale</code> ;</li>
+<li><strong>Modification</strong> : <code>GET/POST /dossier/{id}/personne/{pid}/modifier</code>
+  (nom, coordonnées, statut — nom modifiable, coordonnées conservées).</li>
+</ul>
+<p>La colonne <code>dossier.personne_id</code> reste <strong>synchronisée</strong> avec la
+personne principale (mise à jour dans la même transaction que la
+désignation) : les requêtes existantes (cartes, filtres, cycle de vie)
+continuent de lire <code>dossier → personne</code> sans réécriture. La migration
+idempotente <code>_migrer_personnes_dossier()</code> peuple <code>dossier_personne</code>
+depuis <code>dossier.personne_id</code> au démarrage (avec garde sur table
+<code>dossier</code> sans clé primaire déclarée). Depuis us-176, le formulaire de
+modification d'un dossier ne porte plus que la prestation : les
+personnes se gèrent depuis les lignes de l'écran du dossier, et la
+remontée automatique du formulaire de personne ne vide jamais les
+listes saisies.</p>
+<h4>🔀 Fusion de deux dossiers (us-177)</h4>
+<p>Quand deux dossiers portent le même suivi (saisie en double), la
+fusion les regroupe : le dossier affiché est la <strong>cible</strong>, l'utilisatrice
+choisit le <strong>source</strong> dans la liste des autres dossiers, confirme, puis
+le source disparaît. Implémentation :</p>
+<ul>
+<li><strong><code>DossierRepository.fusionner(cible_id, source_id)</code></strong> : dans une
+  transaction — 1) <code>UPDATE suivi_activite SET dossier_id = cible WHERE
+  dossier_id = source</code> (les événements suivent) ; 2) transfert des
+  rattachements <code>dossier_personne</code> du source vers la cible avec
+  <code>INSERT OR IGNORE</code> (<code>UNIQUE(dossier_id, personne_id)</code> : une personne
+  déjà présente n'est pas dupliquée), tous en <code>principale = 0</code> pour ne
+  pas heurter l'index partiel unique du contact principal ; le contact
+  principal du source n'est promu que si la cible n'en a pas ; 3)
+  suppression des lignes <code>dossier_personne</code> du source puis du dossier
+  lui-même. Retourne le nombre d'événements déplacés ;</li>
+<li><strong><code>GET /dossier/{id}/fusionner</code></strong> (<code>page_fusionner_dossier</code>) : écran de
+  choix du source (<code>fusion_dossier.html</code>, déroulante des autres
+  dossiers issue de <code>lister_cartes()</code>, hors cible) ;</li>
+<li><strong><code>POST /dossier/{id}/fusionner</code></strong> (<code>fusionner_dossier</code>) : vérification
+  <code>Origin</code>, refus d'une auto-fusion (400), puis — sans <code>confirmer=oui</code> —
+  réaffichage du gabarit en mode <strong>confirmation</strong> (champ caché
+  <code>confirmer=oui</code>) ; avec confirmation, exécution de la fusion et
+  redirection vers l'écran du dossier cible ;</li>
+<li>le gabarit <code>dossier_detail.html</code> porte le lien « Fusionner » (icône
+  SVG de fusion) dans l'en-tête du dossier, à côté de la corbeille.</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    A[&quot; lien Fusionner&lt;br/&gt;dossier_detail.html&quot;] --&gt; G[&quot;GET /dossier/{id}/fusionner&lt;br/&gt;fusion_dossier.html : choix du source&quot;]
+    G --&gt; P[&quot;POST source_id&lt;br/&gt;sans confirmer&quot;]
+    P --&gt; C[&quot;fusion_dossier.html&lt;br/&gt;mode confirmation&quot;]
+    C -- &quot;Oui, fusionner&quot; --&gt; P2[&quot;POST source_id + confirmer=oui&lt;br/&gt;vérification Origin&quot;]
+    P2 --&gt; F[&quot;DossierRepository.fusionner()&lt;br/&gt;UPDATE suivi_activite&lt;br/&gt;transfert dossier_personne&lt;br/&gt;DELETE source&lt;br/&gt;valider()&quot;]
+    F --&gt; R[&quot;303 → /dossier/{cible}&quot;]
+    C -- &quot;Non&quot; --&gt; B[&quot;📂 /dossier/{cible}&quot;]
+</pre>
 <h4>🔄 Cycle de vie et fermeture explicite (amendement R1-R7)</h4>
 <p>La fermeture d'un dossier est <strong>explicite</strong> : colonnes <code>fermeture_motif</code>
 (<code>Confirmation</code>, <code>Refus</code> ou <code>Ghost</code>) et <code>fermeture_date</code> sur <code>dossier</code>
