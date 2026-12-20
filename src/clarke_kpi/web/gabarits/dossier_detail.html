@@ -69,6 +69,53 @@
     </div>
   </div>
 
+  <h3 class="section">Personnes du dossier</h3>
+  <div class="entete-formulaire">
+    <a class="discret" href="/dossier/{{ dossier.id }}/personne/ajouter">
+      Ajouter une personne</a>
+  </div>
+  <div class="defilement">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="visuellement-cache">Actions</span></th>
+          <th scope="col">Personne</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for _rattachee in personnes_dossier %}
+        <tr class="ligne-cliquable"
+            tabindex="0"
+            role="link"
+            data-url-modification="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/modifier"
+            aria-label="Modifier la personne {{ _rattachee.nom }}">
+          <td class="actions-ligne">
+            {% if not _rattachee.principale %}
+            <a class="supprimer-evenement"
+               href="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/detacher"
+               aria-label="Détacher {{ _rattachee.nom }} du dossier"
+               title="Détacher {{ _rattachee.nom }} du dossier">🗑️</a>
+            <form method="post"
+                  action="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/principale"
+                  class="en-ligne">
+              <button type="submit" class="bouton-principale"
+                      aria-label="Définir {{ _rattachee.nom }} comme contact principal"
+                      title="Définir {{ _rattachee.nom }} comme contact principal">⭐</button>
+            </form>
+            {% endif %}
+          </td>
+          <td>
+            {{ _rattachee.nom }}
+            {% if _rattachee.principale %}
+            <span class="badge badge-principale">contact principal</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
   <h3 class="section">Événements du dossier</h3>
   {% if evenements %}
   <div class="defilement">

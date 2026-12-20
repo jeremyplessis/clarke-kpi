@@ -36,6 +36,8 @@ from clarke_kpi.bdd.modeles import (
     SuiviRepository,
     CoordonneeObligatoireError,
     CoordonneeUtiliseError,
+    PersonneDejaRattacheeError,
+    PersonnePrincipaleError,
     TABLES_COORDONNEES,
     analyser_libelle_couple,
     libelle_couple,
@@ -143,11 +145,10 @@ CHAMPS_FORMULAIRE_DOSSIER = (
 #: en POST sous la clé « <champ>[] ».
 CHAMPS_COORDONNEES = ("telephone", "email", "instagram")
 
-#: Champs du formulaire de modification d'un dossier (98) : le nom de
-#: la personne est figé, les événements ne se modifient pas ici.
-#: Les coordonnées vivent dans :data:`CHAMPS_COORDONNEES` (us-175).
+#: Champs du formulaire de modification d'un dossier (98, us-176) :
+#: la prestation seule — les personnes du dossier se gèrent depuis
+#: l'écran du dossier (lignes de « Personnes du dossier »).
 CHAMPS_FORMULAIRE_MODIFICATION = (
-    "statut_contact",
     "prestation",
 )
 
@@ -370,6 +371,29 @@ class ApplicationWeb:
         _app.post("/dossier/{_identifiant}/modifier")(
             self.modifier_dossier
         )
+        # Personnes rattachées au dossier (us-176) : la route « ajouter »
+        # est déclarée avant les routes paramétrées « <pid> ».
+        _app.get("/dossier/{_identifiant}/personne/ajouter")(
+            self.page_ajouter_personne
+        )
+        _app.post("/dossier/{_identifiant}/personne/ajouter")(
+            self.ajouter_personne
+        )
+        _app.get("/dossier/{_identifiant}/personne/{_personne_id}/detacher")(
+            self.page_detacher_personne
+        )
+        _app.post(
+            "/dossier/{_identifiant}/personne/{_personne_id}/detacher"
+        )(self.detacher_personne)
+        _app.get("/dossier/{_identifiant}/personne/{_personne_id}/modifier")(
+            self.page_modifier_personne
+        )
+        _app.post(
+            "/dossier/{_identifiant}/personne/{_personne_id}/modifier"
+        )(self.modifier_personne)
+        _app.post(
+            "/dossier/{_identifiant}/personne/{_personne_id}/principale"
+        )(self.definir_personne_principale)
         _app.get("/evenements/nouveau")(self.page_saisie)
         _app.post("/evenements")(self.enregistrer_evenement)
         _app.get("/evenements/{_identifiant}/modifier")(self.page_modifier)
@@ -561,11 +585,13 @@ class ApplicationWeb:
                     _evenement.dossier_id, []
                 ).append(_evenement)
         _resultats = _cartes
+        # Filtre personne (us-176) : la recherche porte sur toutes les
+        # personnes rattachées au dossier, principale ou non.
         _recherche = _filtres.get("filtre_personne", "").lower()
         if _recherche:
             _resultats = [
                 _carte for _carte in _resultats
-                if _recherche in str(_carte["personne"]).lower()
+                if _recherche in str(_carte.get("noms_tous") or "").lower()
             ]
         for _champ, _cle in FILTRES_AVANCES:
             _recherche = _filtres.get(_champ, "").lower()
@@ -612,6 +638,16 @@ class ApplicationWeb:
                     if any(
                         _recherche in str(_ev.commentaire or "").lower()
                         for _ev in _evenements_dossier.get(_carte["id"], [])
+                    )
+                ]
+            elif _cle == "statut":
+                # Filtre statut (us-176) : le dossier passe si l'une de
+                # ses personnes rattachées porte le statut recherché.
+                _resultats = [
+                    _carte for _carte in _resultats
+                    if any(
+                        _recherche in str(_statut or "").lower()
+                        for _statut in _carte.get("statuts", ())
                     )
                 ]
             elif _cle == "etat":
@@ -897,6 +933,11 @@ class ApplicationWeb:
                 "requete": _requete,
                 "dossier": _dossier,
                 "personne": _personne,
+                # Personnes rattachées au dossier (us-176), principale
+                # d'abord : la section « Personnes du dossier ».
+                "personnes_dossier": _dossiers.personnes_dossier(
+                    _identifiant
+                ),
                 "carte": _carte,
                 "etat": _dossiers.etat_affichage(_identifiant),
                 "evenements": SuiviRepository(_base).lister_par_dossier(
@@ -1061,22 +1102,12 @@ class ApplicationWeb:
     ) -> dict[str, str]:
         """Valeurs actuelles du formulaire de modification d'un dossier.
 
-        Un dossier sans prestation stockée présente la valeur
-        obligatoire « non définie » par défaut (133). Une personne
-        sans statut stocké présente le statut obligatoire « prospect »
-        (résolu par identité) : la liste n'offre plus de choix vide.
+        Depuis us-176, le formulaire ne porte que la prestation : un
+        dossier sans prestation stockée présente la valeur obligatoire
+        « non définie » par défaut (133). Les personnes du dossier se
+        modifient depuis l'écran du dossier.
         """
         return {
-            # Listes de coordonnées actuelles de la personne (us-175) ;
-            # une seule zone vide par type sans coordonnée enregistrée.
-            "telephone": _personne.telephones if _personne else (),
-            "email": _personne.emails if _personne else (),
-            "instagram": _personne.instagram if _personne else (),
-            "statut_contact": (
-                _personne.statut or _defauts["statut_contact"]
-            )
-            if _personne
-            else _defauts["statut_contact"],
             "prestation": libelle_couple(
                 _dossier.prestation, _dossier.prestation_detail
             )
@@ -1100,11 +1131,11 @@ class ApplicationWeb:
     ) -> RedirectResponse:
         """Enregistre la modification des informations d'un dossier (98).
 
-        Les événements ne sont jamais touchés. Le nom de la personne
-        est figé (pas de réaffectation) ; le téléphone doit rester
-        unique hors personne courante ; le statut d'une cliente ne peut
-        pas être ramené à « prospect » (passage client définitif) ; la
-        prestation est obligatoire et devient le couple (nom, détail).
+        Depuis us-176, le formulaire ne porte que la prestation : elle
+        est obligatoire et devient le couple (nom, détail). Les
+        personnes du dossier se modifient depuis l'écran du dossier
+        (lignes de « Personnes du dossier »). Les événements ne sont
+        jamais touchés.
 
         La redirection de succès est contextuelle : vers la liste des
         dossiers quand le formulaire portait ``retour=liste`` (icône
@@ -1120,7 +1151,6 @@ class ApplicationWeb:
             _champ: str(_formulaire.get(_champ) or "")
             for _champ in CHAMPS_FORMULAIRE_MODIFICATION
         }
-        _valeurs.update(self._lire_coordonnees(_formulaire))
         _base = self._ouvrir_base()
         try:
             _dossier = self._dossier_ou_404(_base, _identifiant)
@@ -1128,25 +1158,13 @@ class ApplicationWeb:
             _personne = _personnes.obtenir(_dossier.personne_id)
             # Un champ vide (POST forgé, 133) retombe sur la valeur
             # obligatoire par défaut : les listes n'offrent plus de
-            # choix vide, y compris le statut de la modification d'un
-            # dossier, où le vide ne signifie plus « ne pas toucher au
-            # statut ».
-            self._normaliser_defauts(
-                _base, _valeurs, ("prestation", "statut_contact")
-            )
+            # choix vide.
+            self._normaliser_defauts(_base, _valeurs, ("prestation",))
             _erreurs = self._verifier_modification(
                 _base, _dossier, _personne, _valeurs
             )
             if not _erreurs:
                 try:
-                    _personnes.definir_coordonnees(
-                        _dossier.personne_id,
-                        *_saisies_coordonnees(_valeurs),
-                    )
-                    _personnes.definir_statut(
-                        _dossier.personne_id,
-                        _optionnel(_valeurs["statut_contact"]),
-                    )
                     DossierRepository(_base).definir_prestation(
                         _identifiant,
                         ReferentielRepository(_base).obtenir_ou_creer(
@@ -1154,12 +1172,6 @@ class ApplicationWeb:
                         ),
                     )
                     _base.valider()
-                except CoordonneeUtiliseError as _erreur:
-                    _base.annuler()
-                    _erreurs[champ_coordonnee(_erreur.type)] = str(_erreur)
-                except CoordonneeObligatoireError as _erreur:
-                    _base.annuler()
-                    _erreurs["telephone"] = str(_erreur)
                 except Exception:
                     _base.annuler()
                     raise
@@ -1203,16 +1215,416 @@ class ApplicationWeb:
         _personne,
         _valeurs: dict,
     ) -> dict[str, str]:
-        """Vérifie le formulaire de modification d'un dossier (98, us-175).
+        """Vérifie le formulaire de modification d'un dossier (98, 176).
+
+        Depuis us-176, la prestation seule est modifiable ici (les
+        personnes du dossier se gèrent depuis l'écran du dossier).
 
         :returns: dictionnaire champ -> message d'erreur (vide si tout
             va bien).
         """
         _erreurs: dict[str, str] = {}
+        if not _valeurs["prestation"].strip():
+            _erreurs["prestation"] = "La prestation est obligatoire."
+        return _erreurs
+
+    # ------------------------------------------------------------------
+    # Personnes rattachées au dossier (us-176)
+    # ------------------------------------------------------------------
+
+    def page_ajouter_personne(
+        self, _requete: Request, _identifiant: int
+    ):
+        """Affiche le formulaire « Ajouter une personne » du dossier (176).
+
+        Même bloc personne que « + Dossier » : nom avec remontée
+        automatique des coordonnées et du statut, listes dynamiques.
+        """
+        _base = self._ouvrir_base()
+        try:
+            _dossier = self._dossier_ou_404(_base, _identifiant)
+            _contexte = self._contexte_formulaire(_requete, _base)
+            _contexte["personnes_connues"] = self._personnes_connues(_base)
+            _defauts = self._defauts_obligatoires(_base)
+            _contexte.update(
+                {
+                    "dossier": _dossier,
+                    "identifiant": _identifiant,
+                    "personne_id": None,
+                    "defauts": _defauts,
+                    "valeurs": {
+                        "personne": "",
+                        "telephone": ("",),
+                        "email": ("",),
+                        "instagram": ("",),
+                        "statut_contact": _defauts["statut_contact"],
+                    },
+                    "erreurs": {},
+                    "mode": "ajouter",
+                }
+            )
+        finally:
+            _base.fermer()
+        return self.modeles.TemplateResponse(
+            _requete, "formulaire_personne_dossier.html", _contexte
+        )
+
+    async def ajouter_personne(
+        self, _requete: Request, _identifiant: int
+    ):
+        """Rattache une personne au dossier (us-176).
+
+        Personne connue : rattachée telle quelle, ses coordonnées
+        remplacées par la saisie non vide ; personne nouvelle : créée
+        (au moins une coordonnée) puis rattachée. La personne rattachée
+        ne devient jamais contact principal.
+        """
+        self._verifier_origine(_requete)
+        _formulaire = await _requete.form()
+        _valeurs = {
+            "personne": str(_formulaire.get("personne") or ""),
+            "statut_contact": str(_formulaire.get("statut_contact") or ""),
+        }
+        _valeurs.update(self._lire_coordonnees(_formulaire))
+        _base = self._ouvrir_base()
+        try:
+            self._dossier_ou_404(_base, _identifiant)
+            # Un champ vide (POST forgé, 133) retombe sur la valeur
+            # obligatoire par défaut.
+            self._normaliser_defauts(_base, _valeurs, ("statut_contact",))
+            _erreurs: dict[str, str] = {}
+            if not _valeurs["personne"].strip():
+                _erreurs["personne"] = (
+                    "Le nom de la personne est obligatoire."
+                )
+            _erreurs.update(
+                self._verifier_coordonnees(
+                    _base, _valeurs, _personne_existante=True
+                )
+            )
+            if not _erreurs:
+                try:
+                    _personnes = PersonneRepository(_base)
+                    _nom = _valeurs["personne"].strip()
+                    _pid = _personnes.trouver_par_nom_normalise(_nom)
+                    _saisies = _saisies_coordonnees(_valeurs)
+                    if _pid is not None:
+                        # Coordonnées : une saisie non vide remplace les
+                        # coordonnées portées par la personne (94, 175).
+                        if any(_saisies):
+                            _personnes.definir_coordonnees(_pid, *_saisies)
+                    else:
+                        _pid = _personnes.obtenir_ou_creer(_nom, *_saisies)
+                    _statut = _optionnel(_valeurs["statut_contact"])
+                    if _statut:
+                        _personnes.definir_statut(_pid, _statut)
+                    DossierRepository(_base).rattacher_personne(
+                        _identifiant, _pid
+                    )
+                    _base.valider()
+                except CoordonneeUtiliseError as _erreur:
+                    _base.annuler()
+                    _erreurs[champ_coordonnee(_erreur.type)] = str(_erreur)
+                except CoordonneeObligatoireError as _erreur:
+                    _base.annuler()
+                    _erreurs["telephone"] = str(_erreur)
+                except PersonneDejaRattacheeError as _erreur:
+                    _base.annuler()
+                    _erreurs["personne"] = str(_erreur)
+                except Exception:
+                    _base.annuler()
+                    raise
+            if _erreurs:
+                return self._reafficher_formulaire_personne(
+                    _requete, _base, _identifiant, None, _valeurs, _erreurs
+                )
+        except HTTPException:
+            raise
+        finally:
+            _base.fermer()
+        return RedirectResponse(
+            f"/dossier/{_identifiant}"
+            "?message_info=Personne%20rattach%C3%A9e.",
+            status_code=303,
+        )
+
+    def page_detacher_personne(
+        self, _requete: Request, _identifiant: int, _personne_id: int
+    ):
+        """Confirmation avant détachement d'une personne du dossier (176).
+
+        Le contact principal ne peut pas être détaché : la page
+        n'offre aucun bouton de détachement et explique la règle.
+        """
+        _base = self._ouvrir_base()
+        try:
+            self._dossier_ou_404(_base, _identifiant)
+            _rattachee = self._rattachee_ou_404(
+                _base, _identifiant, _personne_id
+            )
+            _personne = PersonneRepository(_base).obtenir(_personne_id)
+        finally:
+            _base.fermer()
+        return self.modeles.TemplateResponse(
+            _requete,
+            "confirmation_detachement_personne.html",
+            {
+                "requete": _requete,
+                "identifiant": _identifiant,
+                "personne": _personne,
+                "personne_id": _rattachee["personne_id"],
+                "nom": _rattachee["nom"],
+                "principale": _rattachee["principale"],
+            },
+        )
+
+    async def detacher_personne(
+        self, _requete: Request, _identifiant: int, _personne_id: int
+    ) -> RedirectResponse:
+        """Détache une personne du dossier après confirmation (176).
+
+        La personne reste en base avec ses coordonnées et ses autres
+        dossiers ; le contact principal ne peut pas être détaché.
+        """
+        self._verifier_origine(_requete)
+        _base = self._ouvrir_base()
+        try:
+            _dossiers = DossierRepository(_base)
+            if _dossiers.obtenir(_identifiant) is None:
+                raise HTTPException(
+                    status_code=404, detail="Dossier inconnu"
+                )
+            try:
+                _dossiers.detacher_personne(_identifiant, _personne_id)
+                _base.valider()
+            except PersonnePrincipaleError as _erreur:
+                _base.annuler()
+                return RedirectResponse(
+                    f"/dossier/{_identifiant}"
+                    f"?erreur={quote(str(_erreur))}",
+                    status_code=303,
+                )
+            except ValueError as _erreur:
+                _base.annuler()
+                raise HTTPException(
+                    status_code=404, detail=str(_erreur)
+                ) from _erreur
+            except Exception:
+                _base.annuler()
+                raise
+        except HTTPException:
+            raise
+        finally:
+            _base.fermer()
+        return RedirectResponse(
+            f"/dossier/{_identifiant}"
+            "?message_info=Personne%20d%C3%A9tach%C3%A9e.",
+            status_code=303,
+        )
+
+    def page_modifier_personne(
+        self, _requete: Request, _identifiant: int, _personne_id: int
+    ):
+        """Affiche le formulaire de modification d'une personne (176).
+
+        Nom, coordonnées et statut pré-remplis ; mêmes règles que le
+        bloc personne de « + Dossier ».
+        """
+        _base = self._ouvrir_base()
+        try:
+            self._dossier_ou_404(_base, _identifiant)
+            self._rattachee_ou_404(_base, _identifiant, _personne_id)
+            _personne = PersonneRepository(_base).obtenir(_personne_id)
+            _contexte = self._contexte_formulaire(_requete, _base)
+            _contexte["personnes_connues"] = self._personnes_connues(_base)
+            _defauts = self._defauts_obligatoires(_base)
+            _contexte.update(
+                {
+                    "identifiant": _identifiant,
+                    "personne_id": _personne_id,
+                    "defauts": _defauts,
+                    "valeurs": {
+                        "personne": _personne.nom if _personne else "",
+                        "telephone": _personne.telephones if _personne else (),
+                        "email": _personne.emails if _personne else (),
+                        "instagram": (
+                            _personne.instagram if _personne else ()
+                        ),
+                        "statut_contact": (
+                            _personne.statut or _defauts["statut_contact"]
+                        )
+                        if _personne
+                        else _defauts["statut_contact"],
+                    },
+                    "erreurs": {},
+                    "mode": "modifier",
+                }
+            )
+        finally:
+            _base.fermer()
+        return self.modeles.TemplateResponse(
+            _requete, "formulaire_personne_dossier.html", _contexte
+        )
+
+    async def modifier_personne(
+        self, _requete: Request, _identifiant: int, _personne_id: int
+    ):
+        """Enregistre la modification d'une personne du dossier (176).
+
+        Le nom est modifiable, avec la règle anti-doublon (unicité du
+        nom normalisé parmi les autres personnes) ; coordonnées et
+        statut suivent les règles du bloc personne de « + Dossier ».
+        """
+        self._verifier_origine(_requete)
+        _formulaire = await _requete.form()
+        _valeurs = {
+            "personne": str(_formulaire.get("personne") or ""),
+            "statut_contact": str(_formulaire.get("statut_contact") or ""),
+        }
+        _valeurs.update(self._lire_coordonnees(_formulaire))
+        _base = self._ouvrir_base()
+        try:
+            self._dossier_ou_404(_base, _identifiant)
+            self._rattachee_ou_404(_base, _identifiant, _personne_id)
+            _personnes = PersonneRepository(_base)
+            _personne = _personnes.obtenir(_personne_id)
+            self._normaliser_defauts(_base, _valeurs, ("statut_contact",))
+            _erreurs = self._verifier_personne_dossier(
+                _base, _personne_id, _personne, _valeurs
+            )
+            if not _erreurs:
+                try:
+                    _personnes.renommer(
+                        _personne_id, _valeurs["personne"]
+                    )
+                    _personnes.definir_coordonnees(
+                        _personne_id, *_saisies_coordonnees(_valeurs)
+                    )
+                    _personnes.definir_statut(
+                        _personne_id,
+                        _optionnel(_valeurs["statut_contact"]),
+                    )
+                    _base.valider()
+                except CoordonneeUtiliseError as _erreur:
+                    _base.annuler()
+                    _erreurs[champ_coordonnee(_erreur.type)] = str(_erreur)
+                except CoordonneeObligatoireError as _erreur:
+                    _base.annuler()
+                    _erreurs["telephone"] = str(_erreur)
+                except Exception:
+                    _base.annuler()
+                    raise
+            if _erreurs:
+                return self._reafficher_formulaire_personne(
+                    _requete,
+                    _base,
+                    _identifiant,
+                    _personne_id,
+                    _valeurs,
+                    _erreurs,
+                )
+        except HTTPException:
+            raise
+        finally:
+            _base.fermer()
+        return RedirectResponse(
+            f"/dossier/{_identifiant}"
+            "?message_info=Personne%20modifi%C3%A9e.",
+            status_code=303,
+        )
+
+    async def definir_personne_principale(
+        self, _requete: Request, _identifiant: int, _personne_id: int
+    ) -> RedirectResponse:
+        """Désigne le contact principal du dossier (us-176).
+
+        La personne doit être rattachée au dossier ; le principal
+        précédent redevient une personne rattachée ordinaire.
+        """
+        self._verifier_origine(_requete)
+        _base = self._ouvrir_base()
+        try:
+            _dossiers = DossierRepository(_base)
+            if _dossiers.obtenir(_identifiant) is None:
+                raise HTTPException(
+                    status_code=404, detail="Dossier inconnu"
+                )
+            try:
+                _dossiers.definir_personne_principale(
+                    _identifiant, _personne_id
+                )
+                _base.valider()
+            except ValueError as _erreur:
+                _base.annuler()
+                raise HTTPException(
+                    status_code=404, detail=str(_erreur)
+                ) from _erreur
+            except Exception:
+                _base.annuler()
+                raise
+        except HTTPException:
+            raise
+        finally:
+            _base.fermer()
+        return RedirectResponse(
+            f"/dossier/{_identifiant}"
+            "?message_info=Contact%20principal%20mis%20%C3%A0%20jour.",
+            status_code=303,
+        )
+
+    def _rattachee_ou_404(
+        self, _base: BaseDonnees, _identifiant: int, _personne_id: int
+    ) -> dict:
+        """Retourne le rattachement personne/dossier, ou lève 404 (176)."""
+        _rattachee = next(
+            (
+                _entree
+                for _entree in DossierRepository(_base).personnes_dossier(
+                    _identifiant
+                )
+                if _entree["personne_id"] == _personne_id
+            ),
+            None,
+        )
+        if _rattachee is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Personne non rattachée à ce dossier",
+            )
+        return _rattachee
+
+    def _verifier_personne_dossier(
+        self,
+        _base: BaseDonnees,
+        _personne_id: int,
+        _personne,
+        _valeurs: dict,
+    ) -> dict[str, str]:
+        """Vérifie le formulaire de modification d'une personne (176).
+
+        Nom obligatoire et unique (nom normalisé parmi les autres
+        personnes) ; coordonnées : au moins une, aucune déjà portée par
+        une autre personne, aucune répétée ; le statut d'une cliente ne
+        peut pas revenir à « prospect ».
+
+        :returns: dictionnaire champ -> message d'erreur (vide si OK).
+        """
+        _erreurs: dict[str, str] = {}
         _personnes = PersonneRepository(_base)
-        # Au moins une coordonnée (us-175) : la suppression de toutes
-        # les lignes est refusée, les coordonnées enregistrées restent
-        # en place.
+        _nom = _valeurs["personne"].strip()
+        if not _nom:
+            _erreurs["personne"] = (
+                "Le nom de la personne est obligatoire."
+            )
+        else:
+            _collision = _personnes.trouver_par_nom_normalise(_nom)
+            if _collision is not None and _collision != _personne_id:
+                _autre = _personnes.obtenir(_collision)
+                _erreurs["personne"] = (
+                    "Ce nom est déjà porté par une autre personne "
+                    f"(« {_autre.nom if _autre else '?'} ») : "
+                    "la saisie est refusée."
+                )
         if not any(_saisies_coordonnees(_valeurs)):
             _erreurs["telephone"] = str(CoordonneeObligatoireError())
         for _champ, _table in zip(CHAMPS_COORDONNEES, TABLES_COORDONNEES):
@@ -1230,7 +1642,7 @@ class ApplicationWeb:
                     continue
                 _saisies.append(_valeur)
                 _proprietaire = _personnes.coordonnee_utilisee_par_autre(
-                    _table, _valeur, _dossier.personne_id
+                    _table, _valeur, _personne_id
                 )
                 if _proprietaire:
                     _erreurs[_champ] = (
@@ -1238,14 +1650,9 @@ class ApplicationWeb:
                         f"portée par « {_proprietaire} »."
                     )
         _statut = (_valeurs["statut_contact"] or "").strip().lower()
-        # Le statut obligatoire « client » est reconnu par son nom
-        # actuel (117) : un renommage ne casse pas la règle définitive.
-        _nom_client = (
-            PersonneRepository(_base)
-            .nom_statut_obligatoire("statut_client")
-            .strip()
-            .lower()
-        )
+        _nom_client = _personnes.nom_statut_obligatoire(
+            "statut_client"
+        ).strip().lower()
         if (
             _personne is not None
             and _personne.date_passage_client
@@ -1255,9 +1662,37 @@ class ApplicationWeb:
                 "Cette personne est cliente : le statut « client » "
                 "est définitif."
             )
-        if not _valeurs["prestation"].strip():
-            _erreurs["prestation"] = "La prestation est obligatoire."
         return _erreurs
+
+    def _reafficher_formulaire_personne(
+        self,
+        _requete: Request,
+        _base: BaseDonnees,
+        _identifiant: int,
+        _personne_id: int | None,
+        _valeurs: dict,
+        _erreurs: dict[str, str],
+    ):
+        """Réaffiche le formulaire personne du dossier avec les erreurs."""
+        _contexte = self._contexte_formulaire(_requete, _base)
+        _contexte["personnes_connues"] = self._personnes_connues(_base)
+        _contexte.update(
+            {
+                "dossier": self._dossier_ou_404(_base, _identifiant),
+                "identifiant": _identifiant,
+                "personne_id": _personne_id,
+                "defauts": self._defauts_obligatoires(_base),
+                "valeurs": _valeurs,
+                "erreurs": _erreurs,
+                "mode": "modifier" if _personne_id else "ajouter",
+            }
+        )
+        return self.modeles.TemplateResponse(
+            _requete,
+            "formulaire_personne_dossier.html",
+            _contexte,
+            status_code=400,
+        )
 
     # ------------------------------------------------------------------
     # Formulaire d'événement (ajout, modification)
