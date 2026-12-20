@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_coordonnees.html" import liste_coordonnees %}
 {% block titre %}Clarke KPI — modifier le dossier{% endblock %}
 {% set onglet_actif = "evenements" %}
 {% set _url_abandon = "/" if retour_liste else "/dossier/" ~ identifiant %}
@@ -50,19 +51,12 @@
           <input type="text" id="personne" value="{{ personne.nom }}"
                  disabled autocomplete="off">
         </div>
-        <div class="{% if erreurs is defined and erreurs.get('telephone') %}champ-erreur{% endif %}">
-          <label for="telephone">Téléphone</label>
-          <input type="tel" id="telephone" name="telephone"
-                 value="{{ valeurs.telephone }}" autocomplete="off">
-          {% if erreurs is defined and erreurs.get('telephone') %}
-          <p class="message-erreur">{{ erreurs.telephone }}</p>
-          {% endif %}
-        </div>
-        <div>
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email"
-                 value="{{ valeurs.email }}" autocomplete="off">
-        </div>
+        {{ liste_coordonnees('telephone', 'Téléphone', 'tel', valeurs.telephone, erreurs.telephone if erreurs is defined else '') }}
+        {{ liste_coordonnees('email', 'Email', 'email', valeurs.email, erreurs.email if erreurs is defined else '') }}
+        {{ liste_coordonnees('instagram', 'Instagram', 'text', valeurs.instagram, erreurs.instagram if erreurs is defined else '') }}
+        <p class="aide">Plusieurs numéros, emails et comptes Instagram possibles :
+        le bouton « + » ajoute une ligne, la poubelle la retire. La
+        personne doit garder au moins une coordonnée.</p>
         {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
       </div>
     </fieldset>

@@ -204,7 +204,7 @@ personne + une prestation + les événements qui en découlent).</p>
 <tbody>
 <tr>
 <td>Personne</td>
-<td>nom, téléphone, email, statut (« prospect » par défaut, prospect ou client)</td>
+<td>nom, téléphones, emails, comptes Instagram, statut (« prospect » par défaut, prospect ou client)</td>
 </tr>
 <tr>
 <td>Prestation</td>
@@ -224,14 +224,21 @@ personne + une prestation + les événements qui en découlent).</p>
   choisissez « client » si elle l'est déjà. Le champ propose les noms
   déjà connus pendant la frappe ;
   dès que le nom correspond à une personne connue (même sans les accents
-  ni les majuscules), son <strong>téléphone</strong>, son <strong>email</strong> et son <strong>statut</strong>
-  (prospect ou client, selon son parcours) remontent automatiquement
-  dans les champs — plus besoin de les chercher ailleurs. Les champs
-  restent modifiables : un téléphone ou un email corrigé met à jour la
-  fiche à l'enregistrement, un champ laissé vide ne change rien. Un nom
-  inconnu est créé automatiquement avec le téléphone et l'email saisis ;
-  un téléphone déjà porté par un autre contact est refusé avec un
-  message ;</li>
+  ni les majuscules), <strong>tous ses téléphones, emails et comptes
+  Instagram</strong> (un par ligne) et son <strong>statut</strong> (prospect ou client,
+  selon son parcours) remontent automatiquement — plus besoin de les
+  chercher ailleurs. Les lignes restent modifiables :</li>
+<li>le bouton <strong>« + »</strong> à droite du libellé (« Téléphone », « Email »,
+    « Instagram ») ajoute une ligne — une personne peut porter plusieurs
+    numéros, plusieurs emails et plusieurs comptes Instagram ;</li>
+<li>l'icône <strong>🗑️</strong> à gauche d'une ligne supprime celle-ci ;</li>
+<li>une coordonnée se corrige directement dans sa zone de saisie.
+  À l'enregistrement, les lignes non vides <strong>remplacent</strong> les
+  coordonnées de la fiche (les lignes vides sont ignorées) ; une
+  coordonnée déjà portée par un autre contact est refusée avec un
+  message, et une personne <strong>doit conserver au moins une</strong> coordonnée
+  (téléphone, email ou Instagram) — une création sans aucune est
+  refusée ;</li>
 <li><strong>Prestation</strong> : une seule liste propose les prestations existantes,
   chacune affichée « <strong>Nom — Détails</strong> » (ex. « Séance — Grossesse »)
   ou par son nom seul quand elle n'a pas de détail (ex. « Mariage »).
@@ -299,7 +306,7 @@ définie » pour la provenance — que ce soit le premier événement du dossier
 un événement supplémentaire : le parcours d'un événement précédent n'est
 jamais repris automatiquement. (À la <strong>correction</strong> d'un événement, le
 formulaire affiche ses valeurs enregistrées.)</p>
-<p>La <strong>personne</strong> (nom, téléphone, email) et la <strong>prestation</strong> (nom et
+<p>La <strong>personne</strong> (nom, coordonnées) et la <strong>prestation</strong> (nom et
 détail) ne s'y saisissent pas : elles sont portées par le <strong>dossier</strong>
 d'ouverture. L'ajout d'un événement n'est possible que depuis l'écran
 d'un dossier, et l'événement enregistré porte la personne et la
@@ -361,8 +368,8 @@ avec les valeurs actuelles :</p>
 <tbody>
 <tr>
 <td>Personne</td>
-<td>téléphone, email, statut</td>
-<td>le <strong>nom est figé</strong> (un dossier ne change pas de personne) ; un téléphone déjà porté par un autre contact est refusé ; une cliente ne peut pas redevenir « prospect » (définitif 🟢)</td>
+<td>téléphones, emails, comptes Instagram (lignes dynamiques : « + » ajoute une ligne, 🗑️ la retire), statut</td>
+<td>le <strong>nom est figé</strong> (un dossier ne change pas de personne) ; une coordonnée déjà portée par un autre contact est refusée ; la personne doit conserver <strong>au moins une</strong> coordonnée ; une cliente ne peut pas redevenir « prospect » (définitif 🟢)</td>
 </tr>
 <tr>
 <td>Prestation</td>
@@ -542,7 +549,8 @@ jour, et un dossier fermé (Confirmation, Refus ou Ghost) n'alerte plus.</p>
 <li>le champ <strong>« Personne… »</strong>, le bouton <strong>« Filtrer »</strong> et le lien
   <strong>« Effacer les filtres »</strong> sont toujours visibles ;</li>
 <li>le bouton <strong>« Filtres avancés »</strong> révèle des filtres complémentaires :
-  statut, téléphone, email, prestation, détail, provenance, action, canal,
+  statut, téléphone, email (recherchés parmi <strong>toutes</strong> les coordonnées
+  de la personne — us-175), prestation, détail, provenance, action, canal,
   photographe, commentaire, état du dossier (essayez « ouvert », « ghost »…).
   La recherche ne tient pas compte de la casse et plusieurs filtres se
   combinent ; la zone dépliée <strong>reste visible après « Filtrer »</strong> (et

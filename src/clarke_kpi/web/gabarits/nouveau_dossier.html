@@ -1,6 +1,10 @@
 {% extends "base.html" %}
+{% from "_coordonnees.html" import liste_coordonnees %}
 {% block titre %}Clarke KPI — nouveau dossier{% endblock %}
 {% set onglet_actif = "evenements" %}
+{% set _err_tel = erreurs.get('telephone', '') if erreurs is defined else '' %}
+{% set _err_email = erreurs.get('email', '') if erreurs is defined else '' %}
+{% set _err_insta = erreurs.get('instagram', '') if erreurs is defined else '' %}
 
 {% macro champ_select(_nom, _libelle, _options, _valeur, _defaut='') %}
 <div class="{% if erreurs is defined and erreurs.get(_nom) %}champ-erreur{% endif %}">
@@ -53,21 +57,12 @@
           <p class="message-erreur">{{ erreurs.personne }}</p>
           {% endif %}
         </div>
-        <div class="{% if erreurs is defined and erreurs.get('telephone') %}champ-erreur{% endif %}">
-          <label for="telephone">Téléphone</label>
-          <input type="tel" id="telephone" name="telephone"
-                 value="{{ valeurs.telephone }}" autocomplete="off">
-          <p class="aide">Remontent automatiquement pour une personne connue ; pris en compte à l'enregistrement.</p>
-          {% if erreurs is defined and erreurs.get('telephone') %}
-          <p class="message-erreur">{{ erreurs.telephone }}</p>
-          {% endif %}
-        </div>
-        <div>
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email"
-                 value="{{ valeurs.email }}" autocomplete="off">
-          <p class="aide">Remontent automatiquement pour une personne connue ; pris en compte à l'enregistrement.</p>
-        </div>
+        {{ liste_coordonnees('telephone', 'Téléphone', 'tel', valeurs.telephone, _err_tel) }}
+        {{ liste_coordonnees('email', 'Email', 'email', valeurs.email, _err_email) }}
+        {{ liste_coordonnees('instagram', 'Instagram', 'text', valeurs.instagram, _err_insta) }}
+        <p class="aide">Plusieurs numéros, emails et comptes Instagram possibles :
+        le bouton « + » ajoute une ligne, la poubelle la retire. Remontent
+        automatiquement pour une personne connue.</p>
         {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
         <p class="aide">Remonte automatiquement (statut dérivé) pour une personne connue ; alimente le premier événement.</p>
       </div>
@@ -127,8 +122,6 @@
         .replace(/\s+/g, "");
     };
     var champNom = document.getElementById("personne");
-    var champTelephone = document.getElementById("telephone");
-    var champEmail = document.getElementById("email");
     var champStatut = document.getElementById("statut_contact");
     var remonte = function () {
       var _cle = cle(champNom.value);
@@ -140,8 +133,10 @@
         }
       }
       if (_personne) {
-        champTelephone.value = _personne.telephone;
-        champEmail.value = _personne.email;
+        /* Chaque coordonnée sur sa propre ligne (us-175). */
+        definirLignesCoordonnees("telephone", _personne.telephone);
+        definirLignesCoordonnees("email", _personne.email);
+        definirLignesCoordonnees("instagram", _personne.instagram);
         if (_personne.statut) {
           if (!champStatut.querySelector(
             'option[value="' + _personne.statut + '"]'
@@ -158,8 +153,10 @@
           champStatut.value = champStatut.dataset.defaut || "";
         }
       } else {
-        champTelephone.value = "";
-        champEmail.value = "";
+        /* Une seule zone vide par type (us-175). */
+        definirLignesCoordonnees("telephone", []);
+        definirLignesCoordonnees("email", []);
+        definirLignesCoordonnees("instagram", []);
         champStatut.value = champStatut.dataset.defaut || "";
       }
     };

@@ -126,6 +126,9 @@ Schéma relationnel complet (défini dans `src/clarke_kpi/bdd/connexion.py`, var
 erDiagram
     personne ||--o{ suivi_activite : "subit"
     personne ||--o{ dossier : "ouvre"
+    personne ||--o{ personne_telephone : "porte (us-175)"
+    personne ||--o{ personne_email : "porte (us-175)"
+    personne ||--o{ personne_instagram : "porte (us-175)"
     statut_contact ||--o{ personne : "porte le statut (98)"
     prestation ||--o{ dossier : "concerne (couple nom + détail)"
     dossier ||--o{ suivi_activite : "regroupe"
@@ -138,11 +141,24 @@ erDiagram
     personne {
         int id PK
         text nom
-        text telephone
-        text email
         int statut_contact_id FK "statut stocké (98)"
         text date_passage_client
         int actif
+    }
+    personne_telephone {
+        int id PK
+        int personne_id FK
+        text valeur UK "unique parmi toutes les personnes"
+    }
+    personne_email {
+        int id PK
+        int personne_id FK
+        text valeur UK "unique parmi toutes les personnes"
+    }
+    personne_instagram {
+        int id PK
+        int personne_id FK
+        text valeur UK "unique parmi toutes les personnes"
     }
     prestation {
         int id PK
@@ -220,7 +236,8 @@ renommage ne casse ni le moteur KPI ni le cycle de vie — voir
 | `prestation` | entité (nom, détail) : chaque couple « Mariage — Famille », « Séances », … est une ligne unique (98) ; un nom sans détail reste une ligne valide. Depuis la 125, la page « Listes » gère les prestations **ligne par ligne** en colonnes décomposées (Nom, Détails — « non défini » si absent —, Utilisée par) : correction du couple par `renommer_prestation`, retrait par `retirer_prestation`, ajout en deux champs par `ajouter_prestation` |
 | `action_contact` | Liste des actions du contact (Demande obligatoire, Réservation, Refus, Paiement, Réponse…), référencée par la colonne « Action du contact » du suivi (142) |
 | `action_photographe` | Liste des actions de la photographe (Réponse obligatoire, RDV, Devis, Relance, Confirmation…), référencée par la colonne « Action de la photographe » du suivi (142) |
-| `personne` | Personnes créées automatiquement à la saisie (nom, téléphone et email facultatifs, date de passage client datée automatiquement — D2) |
+| `personne` | Personnes créées automatiquement à la saisie (nom, date de passage client datée automatiquement — D2) |
+| `personne_telephone`, `personne_email`, `personne_instagram` | Coordonnées de la personne, **une liste par type** (us-175) : chaque valeur non vide est unique parmi toutes les personnes (index unique partiel), et une personne doit en porter au moins une |
 
 ### Table principale
 
@@ -270,10 +287,14 @@ Un dossier est **ouvert** tant qu'aucun de ses événements n'a
 
 À la saisie :
 
-- les champs **Téléphone** et **Email** du formulaire ne sont enregistrés que
-  si la personne est nouvelle (jamais écrasés ensuite) ; un téléphone déjà
-  porté par une autre personne est refusé (`TelephoneUtiliseeError`, index
-  unique partiel `idx_personne_telephone`) ;
+- les **coordonnées** (téléphones, emails, comptes Instagram) vivent dans
+  les trois tables us-175, une valeur par ligne : chaque valeur non vide
+  est unique parmi toutes les personnes
+  (`CoordonneeUtiliseError`, index unique partiel par table) et une
+  personne doit en porter **au moins une** (`CoordonneeObligatoireError`).
+  Sur « + Dossier », une saisie non vide **remplace** les coordonnées de la
+  personne visée (une saisie vide les laisse inchangées) ; la saisie se
+  fait en lignes dynamiques (bouton « + », poubelle 🗑️) ;
 - la liste déroulante **Dossier** a disparu du formulaire (105) : le
   rattachement ne se saisit pas. Depuis l'écran d'un dossier
   (`?dossier=N`), le contexte voyage en champ caché

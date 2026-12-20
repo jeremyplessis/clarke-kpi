@@ -7,6 +7,25 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
+## 🎉 **A venir**
+
+### ✨ Nouvelles fonctionnalités
+
+- **Modification de la gestion des personnes** : chaque personne peut désormais porter plusieurs numéros de téléphone, plusieurs adresses email et plusieurs comptes Instagram 📇
+  *Dans « + Dossier » et « ✏️ Modifier un dossier », les coordonnées se gèrent en lignes : le bouton « + » à droite du libellé (« Téléphone », « Email », « Instagram ») ajoute une ligne, l'icône 🗑️ à gauche supprime celle-ci, et la modification se fait directement dans la zone de saisie. Pour une personne connue, toutes ses coordonnées remontent automatiquement, une par ligne. Une coordonnée (numéro, email ou compte Instagram) ne peut être portée que par une seule personne : le dédoublonnage reste fiable, et une coordonnée déjà prise est refusée avec un message nommant la ligne en cause. Une personne doit posséder au moins une coordonnée pour être créée — et ne peut plus s'en retrouver dépourvue à la modification. Les filtres avancés « Téléphone » et « Email » de la liste des dossiers cherchent désormais parmi toutes les coordonnées de la personne. Au premier lancement qui suit la mise à jour, les téléphones et emails déjà enregistrés sont repris automatiquement (sauvegarde de la base créée avant la migration)*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/bdd/connexion.py` (nouvelles tables + migration), `src/clarke_kpi/bdd/modeles.py`
+- `src/clarke_kpi/web/routes.py`, `src/clarke_kpi/web/gabarits/` (`_coordonnees.html` nouveau, `base.html`, `nouveau_dossier.html`, `modifier_dossier.html`, `dossier_detail.html`)
+- `tests/test_bdd.py`, `tests/test_web.py`, `tests/test_sauvegarde_bdd.py`
+- `documentation/technique/architecture.md`, `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/contacts-dossiers/spec.md`, `openspec/changes/archive/2026-12-20-feat-175-modif-gestion-personnes-jplessis/`
+
+#### :ticket: US concernées
+
+- us-175
+
 ## 🎉 **1.2.2** *(19 décembre 2026)*
 
 ### ✨ Nouvelles fonctionnalités

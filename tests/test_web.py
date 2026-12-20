@@ -1479,6 +1479,7 @@ class TestGestionListes(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances — Portrait",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -1709,6 +1710,7 @@ class TestGestionListes(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances — Portrait",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -2920,14 +2922,14 @@ class TestContactsDossiersWeb(unittest.TestCase):
             data={
                 "date": "2026-06-28",
                 "dossier": str(_dossier_id),
-                "telephone": "06 12 34 56 78",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 12 34 56 78"],
+                "email[]": ["alice@exemple.fr"],
             },
         )
         _personne = self._lire_personne("Alice Martin")
         assert _personne is not None
-        self.assertIsNone(_personne.telephone)
-        self.assertIsNone(_personne.email)
+        self.assertEqual(_personne.telephones, ())
+        self.assertEqual(_personne.emails, ())
 
     def test_contexte_dossier_en_champ_cache(self) -> None:
         """Depuis l'écran d'un dossier, le contexte voyage en champ caché.
@@ -3215,6 +3217,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3250,8 +3253,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage — Famille",
                 "date": "2025-01-14",
@@ -3269,7 +3272,7 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
             self.assertEqual(SuiviRepository(_base).compter(), 1)
         finally:
             _base.fermer()
@@ -3286,7 +3289,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3298,7 +3301,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "alice martin",
-                "telephone": "06 99 99 99 99",
+                "telephone[]": ["06 99 99 99 99"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -3311,7 +3314,7 @@ class TestBoutonDossier(unittest.TestCase):
                 PersonneRepository(_base).lister(), ["Alice Martin"]
             )
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 99 99 99 99")
+            self.assertEqual(_personne.telephones, ("06 99 99 99 99",))
             self.assertEqual(SuiviRepository(_base).compter(), 2)
         finally:
             _base.fermer()
@@ -3342,6 +3345,7 @@ class TestBoutonDossier(unittest.TestCase):
         _reponse = self._client.post(
             "/dossier",
             data={"personne": "Alice Martin", "prestation": "",
+                  "telephone[]": ["06 11 11 11 11"],
                   "date": "2025-01-14"},
             follow_redirects=False,
         )
@@ -3361,14 +3365,14 @@ class TestBoutonDossier(unittest.TestCase):
         self._client.post(
             "/dossier",
             data={"personne": "Alice Martin",
-                  "telephone": "06 11 11 11 11",
+                  "telephone[]": ["06 11 11 11 11"],
                   "prestation": "Mariage",
                   "date": "2025-01-14"},
         )
         _reponse = self._client.post(
             "/dossier",
             data={"personne": "Bob Dupont",
-                  "telephone": "06 11 11 11 11",
+                  "telephone[]": ["06 11 11 11 11"],
                   "prestation": "Mariage",
                   "date": "2025-01-15"},
         )
@@ -3378,6 +3382,83 @@ class TestBoutonDossier(unittest.TestCase):
             self.assertEqual(SuiviRepository(_base).compter(), 1)
         finally:
             _base.fermer()
+
+    def test_creation_sans_coordonnee_refusee(self) -> None:
+        """Une personne nouvelle sans coordonnée ne peut pas être créée.
+
+        Valeur témoin : POST sans téléphone, email ni Instagram → le
+        formulaire est réaffiché (400) avec le message « au moins une
+        coordonnée » et rien n'est enregistré.
+        """
+        _reponse = self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": [""],
+                  "email[]": [""],
+                  "instagram[]": [""],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("au moins", _reponse.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            self.assertEqual(SuiviRepository(_base).compter(), 0)
+            self.assertIsNone(
+                PersonneRepository(_base).trouver_par_nom("Alice Martin")
+            )
+        finally:
+            _base.fermer()
+
+    def test_creation_coordonnees_multiples(self) -> None:
+        """Plusieurs coordonnées par type sont enregistrées (us-175).
+
+        Valeurs témoins : Alice avec deux téléphones, un email et un
+        compte Instagram → la fiche porte les trois listes, dans
+        l'ordre de saisie.
+        """
+        self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": ["06 11 11 11 11", "07 22 22 22 22"],
+                  "email[]": ["alice@exemple.fr"],
+                  "instagram[]": ["alice.photo"],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personne = PersonneRepository(_base).obtenir(1)
+            assert _personne is not None
+            self.assertEqual(
+                _personne.telephones, ("06 11 11 11 11", "07 22 22 22 22")
+            )
+            self.assertEqual(_personne.emails, ("alice@exemple.fr",))
+            self.assertEqual(_personne.instagram, ("alice.photo",))
+        finally:
+            _base.fermer()
+
+    def test_filtre_telephone_trouve_second_numero(self) -> None:
+        """Le filtre téléphone cherche parmi tous les numéros (us-175).
+
+        Valeur témoin : Alice porte « 06 11 11 11 11 » et
+        « 07 22 22 22 22 » → le filtre sur le second numéro garde son
+        dossier, un numéro inconnu l'exclut.
+        """
+        self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": ["06 11 11 11 11", "07 22 22 22 22"],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        _reponse = self._client.get("/?filtre_telephone=07 22 22 22 22")
+        self.assertEqual(_reponse.status_code, 200)
+        self.assertIn("Alice Martin", _reponse.text)
+        _reponse = self._client.get("/?filtre_telephone=06 99 99 99 99")
+        self.assertNotIn(
+            'class="carte-personne">Alice Martin', _reponse.text
+        )
 
     def test_page_nouveau_dossier_embarque_les_donnees(self) -> None:
         """La page « + Dossier » embarque les données de remontée (94).
@@ -3392,8 +3473,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
                 "date": "2025-01-14",
@@ -3404,6 +3485,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Justine Têtu",
+                "telephone[]": ["07 22 22 22 22"],
                 "statut_contact": "client",
                 "prestation": "Séances",
                 "date": "2025-01-20",
@@ -3417,8 +3499,8 @@ class TestBoutonDossier(unittest.TestCase):
         self.assertIn('"cle": "alicemartin"', _reponse.text)
         self.assertIn('"cle": "justinetetu"', _reponse.text)
         # Coordonnées et statut dérivé du premier événement.
-        self.assertIn('"telephone": "06 11 11 11 11"', _reponse.text)
-        self.assertIn('"email": "alice@exemple.fr"', _reponse.text)
+        self.assertIn('"telephone": ["06 11 11 11 11"]', _reponse.text)
+        self.assertIn('"email": ["alice@exemple.fr"]', _reponse.text)
         self.assertIn('"statut": "prospect"', _reponse.text)
         # Statut dérivé « client », définitif une fois cliente.
         self.assertIn('"statut": "client"', _reponse.text)
@@ -3429,8 +3511,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "ancien@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["ancien@exemple.fr"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3440,8 +3522,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 22 22 22 22",
-                "email": "nouveau@exemple.fr",
+                "telephone[]": ["06 22 22 22 22"],
+                "email[]": ["nouveau@exemple.fr"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -3451,8 +3533,8 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 22 22 22 22")
-            self.assertEqual(_personne.email, "nouveau@exemple.fr")
+            self.assertEqual(_personne.telephones, ("06 22 22 22 22",))
+            self.assertEqual(_personne.emails, ("nouveau@exemple.fr",))
         finally:
             _base.fermer()
 
@@ -3462,8 +3544,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3482,8 +3564,8 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
-            self.assertEqual(_personne.email, "alice@exemple.fr")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
+            self.assertEqual(_personne.emails, ("alice@exemple.fr",))
         finally:
             _base.fermer()
 
@@ -3500,7 +3582,7 @@ class TestBoutonDossier(unittest.TestCase):
                 "/dossier",
                 data={
                     "personne": _personne,
-                    "telephone": _telephone,
+                    "telephone[]": [_telephone],
                     "prestation": "Mariage",
                     "date": "2025-01-14",
                     "action_public": "Demande",
@@ -3511,19 +3593,19 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 22 22 22 22",
+                "telephone[]": ["06 22 22 22 22"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
             },
         )
         self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("déjà celui de « Bob Dupont »", _reponse.text)
+        self.assertIn("déjà portée par « Bob Dupont »", _reponse.text)
         _base = BaseDonnees(self._chemin_base)
         try:
             self.assertEqual(SuiviRepository(_base).compter(), 2)
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
         finally:
             _base.fermer()
         # Son propre téléphone reste valide : création acceptée.
@@ -3531,7 +3613,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Séances",
                 "date": "2025-02-02",
                 "action_public": "Demande",
@@ -4334,8 +4416,8 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage — Famille",
                 "date": "2025-01-14",
@@ -4407,8 +4489,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 22 22 22 22",
-                "email": "nouveau@exemple.fr",
+                "telephone[]": ["06 22 22 22 22"],
+                "email[]": ["nouveau@exemple.fr"],
                 "statut_contact": "client",
                 "prestation": "Mariage — Château",
             },
@@ -4419,8 +4501,8 @@ class TestModificationDossier(unittest.TestCase):
         self.assertIn("Dossier modifié.", _reponse.text)
         _personne = self._lire_personne()
         assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 22 22 22 22")
-        self.assertEqual(_personne.email, "nouveau@exemple.fr")
+        self.assertEqual(_personne.telephones, ("06 22 22 22 22",))
+        self.assertEqual(_personne.emails, ("nouveau@exemple.fr",))
         self.assertEqual(_personne.statut, "client")
         # Le couple inconnu « Château » est créé et posé sur le dossier.
         _base = BaseDonnees(self._chemin_base)
@@ -4458,8 +4540,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
             },
@@ -4494,7 +4576,7 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -4504,8 +4586,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
+                "telephone[]": ["06 33 33 33 33"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Séances — Portrait",
             },
@@ -4522,7 +4604,7 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -4532,17 +4614,41 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
+                "telephone[]": ["06 33 33 33 33"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
             },
         )
         self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("déjà celui de", _reponse.text)
+        self.assertIn("déjà portée par", _reponse.text)
         _personne = self._lire_personne()
         assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 11 11 11 11")
+        self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
+
+    def test_suppression_totale_coordonnees_refusee(self) -> None:
+        """Supprimer toutes les coordonnées est refusé (us-175).
+
+        Valeur témoin : POST avec les trois listes vides → le
+        formulaire est réaffiché (400) avec le message « au moins une
+        coordonnée » et Alice garde son téléphone enregistré.
+        """
+        _id = self._id_dossier()
+        _reponse = self._client.post(
+            f"/dossier/{_id}/modifier",
+            data={
+                "telephone[]": [""],
+                "email[]": [""],
+                "instagram[]": [""],
+                "statut_contact": "prospect",
+                "prestation": "Mariage",
+            },
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("au moins", _reponse.text)
+        _personne = self._lire_personne()
+        assert _personne is not None
+        self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
 
     def test_retrogradation_cliente_refusee(self) -> None:
         """Une cliente ne peut pas redevenir « prospect »."""
@@ -4550,8 +4656,8 @@ class TestModificationDossier(unittest.TestCase):
         self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "client",
                 "prestation": "Mariage",
             },
@@ -4559,8 +4665,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
             },
@@ -4582,8 +4688,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "",
                 "prestation": "",
             },
@@ -4640,6 +4746,7 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -4700,7 +4807,7 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -4710,8 +4817,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
+                "telephone[]": ["06 33 33 33 33"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
                 "retour": "liste",
@@ -4732,8 +4839,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 44 44 44 44",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 44 44 44 44"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
                 "retour": "liste",
@@ -4748,7 +4855,7 @@ class TestModificationDossier(unittest.TestCase):
         # La modification est bien persistée malgré le retour à la liste.
         _personne = self._lire_personne()
         assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 44 44 44 44")
+        self.assertEqual(_personne.telephones, ("06 44 44 44 44",))
 
     def test_detail_affiche_le_detail_de_la_prestation_du_dossier(self) -> None:
         """Le détail affiché vient de la prestation du dossier (98).
@@ -4761,8 +4868,8 @@ class TestModificationDossier(unittest.TestCase):
         self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage — Château",
             },
@@ -4787,8 +4894,8 @@ class TestModificationDossier(unittest.TestCase):
         self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "client",
                 "prestation": "Mariage — Château",
             },
@@ -4978,8 +5085,8 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "",
                 "prestation": "Mariage",
             },
@@ -5025,8 +5132,8 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
         self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "client",
                 "prestation": "Mariage",
             },
@@ -5048,8 +5155,8 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
         self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "client",
                 "prestation": "Mariage",
             },
@@ -5058,8 +5165,8 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "",
                 "prestation": "Mariage",
             },

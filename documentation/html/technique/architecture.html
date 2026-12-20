@@ -281,6 +281,9 @@ GA sont de simples tables alimentées par l'import, et l'export PDF est prévu
 <pre class="mermaid">erDiagram
     personne ||--o{ suivi_activite : &quot;subit&quot;
     personne ||--o{ dossier : &quot;ouvre&quot;
+    personne ||--o{ personne_telephone : &quot;porte (us-175)&quot;
+    personne ||--o{ personne_email : &quot;porte (us-175)&quot;
+    personne ||--o{ personne_instagram : &quot;porte (us-175)&quot;
     statut_contact ||--o{ personne : &quot;porte le statut (98)&quot;
     prestation ||--o{ dossier : &quot;concerne (couple nom + détail)&quot;
     dossier ||--o{ suivi_activite : &quot;regroupe&quot;
@@ -293,11 +296,24 @@ GA sont de simples tables alimentées par l'import, et l'export PDF est prévu
     personne {
         int id PK
         text nom
-        text telephone
-        text email
         int statut_contact_id FK &quot;statut stocké (98)&quot;
         text date_passage_client
         int actif
+    }
+    personne_telephone {
+        int id PK
+        int personne_id FK
+        text valeur UK &quot;unique parmi toutes les personnes&quot;
+    }
+    personne_email {
+        int id PK
+        int personne_id FK
+        text valeur UK &quot;unique parmi toutes les personnes&quot;
+    }
+    personne_instagram {
+        int id PK
+        int personne_id FK
+        text valeur UK &quot;unique parmi toutes les personnes&quot;
     }
     prestation {
         int id PK
@@ -397,7 +413,11 @@ renommage ne casse ni le moteur KPI ni le cycle de vie — voir
 </tr>
 <tr>
 <td><code>personne</code></td>
-<td>Personnes créées automatiquement à la saisie (nom, téléphone et email facultatifs, date de passage client datée automatiquement — D2)</td>
+<td>Personnes créées automatiquement à la saisie (nom, date de passage client datée automatiquement — D2)</td>
+</tr>
+<tr>
+<td><code>personne_telephone</code>, <code>personne_email</code>, <code>personne_instagram</code></td>
+<td>Coordonnées de la personne, <strong>une liste par type</strong> (us-175) : chaque valeur non vide est unique parmi toutes les personnes (index unique partiel), et une personne doit en porter au moins une</td>
 </tr>
 </tbody>
 </table>
@@ -497,10 +517,14 @@ est porté par la table <code>dossier</code> (<code>personne_id</code>, <code>pr
 (clôture) — voir <code>DossierRepository.ouvert_pour()</code>.</p>
 <p>À la saisie :</p>
 <ul>
-<li>les champs <strong>Téléphone</strong> et <strong>Email</strong> du formulaire ne sont enregistrés que
-  si la personne est nouvelle (jamais écrasés ensuite) ; un téléphone déjà
-  porté par une autre personne est refusé (<code>TelephoneUtiliseeError</code>, index
-  unique partiel <code>idx_personne_telephone</code>) ;</li>
+<li>les <strong>coordonnées</strong> (téléphones, emails, comptes Instagram) vivent dans
+  les trois tables us-175, une valeur par ligne : chaque valeur non vide
+  est unique parmi toutes les personnes
+  (<code>CoordonneeUtiliseError</code>, index unique partiel par table) et une
+  personne doit en porter <strong>au moins une</strong> (<code>CoordonneeObligatoireError</code>).
+  Sur « + Dossier », une saisie non vide <strong>remplace</strong> les coordonnées de la
+  personne visée (une saisie vide les laisse inchangées) ; la saisie se
+  fait en lignes dynamiques (bouton « + », poubelle 🗑️) ;</li>
 <li>la liste déroulante <strong>Dossier</strong> a disparu du formulaire (105) : le
   rattachement ne se saisit pas. Depuis l'écran d'un dossier
   (<code>?dossier=N</code>), le contexte voyage en champ caché

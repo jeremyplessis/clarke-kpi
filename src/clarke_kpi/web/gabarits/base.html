@@ -95,6 +95,20 @@
       color: var(--accent); font-weight: 600; margin-bottom: .6rem;
     }
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    /* Coordonnées en lignes dynamiques (us-175) */
+    .coordonnees { display: flex; flex-direction: column; gap: .35rem; }
+    .coordonnees-entete { display: flex; align-items: center; gap: .5rem; }
+    .coordonnees-entete label { margin: 0; }
+    .coordonnees-lignes { display: flex; flex-direction: column; gap: .35rem; }
+    .coordonnees-ligne { display: flex; align-items: center; gap: .35rem; }
+    .coordonnees-ligne input { flex: 1; min-width: 0; }
+    .bouton-ajout, .bouton-suppression {
+      border: none; background: none; cursor: pointer;
+      font-size: 1rem; line-height: 1; padding: .15rem .35rem;
+    }
+    .bouton-ajout { color: var(--vert-fonce); font-weight: 700; }
+    .bouton-ajout:hover, .bouton-suppression:hover { text-decoration: underline; }
+    .bouton-suppression { color: var(--sapin-doux); }
     label { display: block; font-size: .9rem; margin-bottom: .3rem; color: var(--encre); }
     input, select, textarea {
       width: 100%; padding: .5rem .65rem;
@@ -436,6 +450,68 @@
       <img src="/static/logo-primaire.png" alt="Cécile Plessis — photographie • studio">
     </footer>
   </div>
+  <script>
+    /* Lignes dynamiques des coordonnées (us-175) : le bouton « + »
+       ajoute une ligne vide à la liste de son libellé, la poubelle 🗑️
+       retire la ligne. Inerte sur les pages sans liste .coordonnees. */
+    (function () {
+      "use strict";
+      var lignesDe = function (type) {
+        return document.querySelector(
+          '.coordonnees[data-type="' + type + '"] .coordonnees-lignes'
+        );
+      };
+      window.ajouterLigneCoordonnee = function (type, valeur) {
+        var conteneur = lignesDe(type);
+        if (!conteneur) return null;
+        var ligne = document.createElement("div");
+        ligne.className = "coordonnees-ligne";
+        var poubelle = document.createElement("button");
+        poubelle.type = "button";
+        poubelle.className = "bouton-suppression";
+        poubelle.setAttribute("aria-label", "Supprimer cette ligne");
+        poubelle.textContent = "🗑️";
+        var champ = document.createElement("input");
+        champ.type = type === "telephone" ? "tel"
+          : (type === "email" ? "email" : "text");
+        champ.name = type + "[]";
+        champ.value = valeur || "";
+        champ.autocomplete = "off";
+        ligne.appendChild(poubelle);
+        ligne.appendChild(champ);
+        conteneur.appendChild(ligne);
+        return champ;
+      };
+      /* Remplace les lignes d'un type par les valeurs données ; une
+         liste vide laisse une seule zone vide (us-175). */
+      window.definirLignesCoordonnees = function (type, valeurs) {
+        var conteneur = lignesDe(type);
+        if (!conteneur) return;
+        conteneur
+          .querySelectorAll(".coordonnees-ligne")
+          .forEach(function (ligne) { ligne.remove(); });
+        (valeurs && valeurs.length ? valeurs : [""])
+          .forEach(function (valeur) {
+            window.ajouterLigneCoordonnee(type, valeur);
+          });
+      };
+      document.addEventListener("click", function (evenement) {
+        var bouton = evenement.target.closest("button");
+        if (!bouton) return;
+        if (bouton.classList.contains("bouton-ajout")) {
+          evenement.preventDefault();
+          var champ = window.ajouterLigneCoordonnee(
+            bouton.dataset.type, ""
+          );
+          if (champ) champ.focus();
+        } else if (bouton.classList.contains("bouton-suppression")) {
+          evenement.preventDefault();
+          var ligne = bouton.closest(".coordonnees-ligne");
+          if (ligne) ligne.remove();
+        }
+      });
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
