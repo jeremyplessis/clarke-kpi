@@ -135,7 +135,25 @@ img {
 <p>Ce fichier retrace les évolutions du projet <strong>Clarke KPI</strong> de manière claire et accessible.
 Chaque version est documentée avec ses principales fonctionnalités, corrections et améliorations.</p>
 <hr />
-<h2>🚧 <strong>À venir</strong></h2>
+<h2>🎉 <strong>A venir</strong></h2>
+<h3>✨ Nouvelles fonctionnalités</h3>
+<ul>
+<li><strong>Modification de la gestion des personnes</strong> : chaque personne peut désormais porter plusieurs numéros de téléphone, plusieurs adresses email et plusieurs comptes Instagram 📇
+  <em>Dans « + Dossier » et « ✏️ Modifier un dossier », les coordonnées se gèrent en lignes : le bouton « + » à droite du libellé (« Téléphone », « Email », « Instagram ») ajoute une ligne, l'icône 🗑️ à gauche supprime celle-ci, et la modification se fait directement dans la zone de saisie. Pour une personne connue, toutes ses coordonnées remontent automatiquement, une par ligne. Une coordonnée (numéro, email ou compte Instagram) ne peut être portée que par une seule personne : le dédoublonnage reste fiable, et une coordonnée déjà prise est refusée avec un message nommant la ligne en cause. Une personne doit posséder au moins une coordonnée pour être créée — et ne peut plus s'en retrouver dépourvue à la modification. Les filtres avancés « Téléphone » et « Email » de la liste des dossiers cherchent désormais parmi toutes les coordonnées de la personne. Au premier lancement qui suit la mise à jour, les téléphones et emails déjà enregistrés sont repris automatiquement (sauvegarde de la base créée avant la migration)</em></li>
+</ul>
+<h4>:file_folder: Fichiers impactés</h4>
+<ul>
+<li><code>src/clarke_kpi/bdd/connexion.py</code> (nouvelles tables + migration), <code>src/clarke_kpi/bdd/modeles.py</code></li>
+<li><code>src/clarke_kpi/web/routes.py</code>, <code>src/clarke_kpi/web/gabarits/</code> (<code>_coordonnees.html</code> nouveau, <code>base.html</code>, <code>nouveau_dossier.html</code>, <code>modifier_dossier.html</code>, <code>dossier_detail.html</code>)</li>
+<li><code>tests/test_bdd.py</code>, <code>tests/test_web.py</code>, <code>tests/test_sauvegarde_bdd.py</code></li>
+<li><code>documentation/technique/architecture.md</code>, <code>documentation/utilisateur/saisie-suivi.md</code></li>
+<li><code>openspec/specs/contacts-dossiers/spec.md</code>, <code>openspec/changes/archive/2026-12-20-feat-175-modif-gestion-personnes-jplessis/</code></li>
+</ul>
+<h4>:ticket: US concernées</h4>
+<ul>
+<li>us-175</li>
+</ul>
+<h2>🎉 <strong>1.2.2</strong> <em>(19 décembre 2026)</em></h2>
 <h3>✨ Nouvelles fonctionnalités</h3>
 <ul>
 <li><strong>Tri alphabétique des listes</strong> : Dans tous les formulaires (« +Dossier », « Modifier un dossier », « Ajouter / Modifier un événement »), les listes déroulantes (Statut, Prestation, Action du contact, Canal du contact, Provenance, Action de la photographe, Canal de réponse) sont désormais triées par ordre alphabétique 🔤
