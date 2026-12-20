@@ -340,6 +340,45 @@ personnes se gèrent depuis les lignes de l'écran du dossier, et la
 remontée automatique du formulaire de personne ne vide jamais les
 listes saisies.
 
+#### 🔀 Fusion de deux dossiers (us-177)
+
+Quand deux dossiers portent le même suivi (saisie en double), la
+fusion les regroupe : le dossier affiché est la **cible**, l'utilisatrice
+choisit le **source** dans la liste des autres dossiers, confirme, puis
+le source disparaît. Implémentation :
+
+- **`DossierRepository.fusionner(cible_id, source_id)`** : dans une
+  transaction — 1) `UPDATE suivi_activite SET dossier_id = cible WHERE
+  dossier_id = source` (les événements suivent) ; 2) transfert des
+  rattachements `dossier_personne` du source vers la cible avec
+  `INSERT OR IGNORE` (`UNIQUE(dossier_id, personne_id)` : une personne
+  déjà présente n'est pas dupliquée), tous en `principale = 0` pour ne
+  pas heurter l'index partiel unique du contact principal ; le contact
+  principal du source n'est promu que si la cible n'en a pas ; 3)
+  suppression des lignes `dossier_personne` du source puis du dossier
+  lui-même. Retourne le nombre d'événements déplacés ;
+- **`GET /dossier/{id}/fusionner`** (`page_fusionner_dossier`) : écran de
+  choix du source (`fusion_dossier.html`, déroulante des autres
+  dossiers issue de `lister_cartes()`, hors cible) ;
+- **`POST /dossier/{id}/fusionner`** (`fusionner_dossier`) : vérification
+  `Origin`, refus d'une auto-fusion (400), puis — sans `confirmer=oui` —
+  réaffichage du gabarit en mode **confirmation** (champ caché
+  `confirmer=oui`) ; avec confirmation, exécution de la fusion et
+  redirection vers l'écran du dossier cible ;
+- le gabarit `dossier_detail.html` porte le lien « Fusionner » (icône
+  SVG de fusion) dans l'en-tête du dossier, à côté de la corbeille.
+
+```mermaid
+flowchart LR
+    A[" lien Fusionner<br/>dossier_detail.html"] --> G["GET /dossier/{id}/fusionner<br/>fusion_dossier.html : choix du source"]
+    G --> P["POST source_id<br/>sans confirmer"]
+    P --> C["fusion_dossier.html<br/>mode confirmation"]
+    C -- "Oui, fusionner" --> P2["POST source_id + confirmer=oui<br/>vérification Origin"]
+    P2 --> F["DossierRepository.fusionner()<br/>UPDATE suivi_activite<br/>transfert dossier_personne<br/>DELETE source<br/>valider()"]
+    F --> R["303 → /dossier/{cible}"]
+    C -- "Non" --> B["📂 /dossier/{cible}"]
+```
+
 #### 🔄 Cycle de vie et fermeture explicite (amendement R1-R7)
 
 La fermeture d'un dossier est **explicite** : colonnes `fermeture_motif`

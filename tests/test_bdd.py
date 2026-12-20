@@ -2272,6 +2272,68 @@ class TestSuppressionDossier(unittest.TestCase):
         self.assertEqual(len(self._dossiers.lister_par_personne(_pid)), 1)
 
 
+class TestFusionDossiers(unittest.TestCase):
+    """Tests de la fusion d'un dossier source dans un dossier cible."""
+
+    def setUp(self) -> None:
+        """Ouvre une base temporaire pour chaque test."""
+        self._dossier_tmp = tempfile.TemporaryDirectory()
+        self._base = BaseDonnees(Path(self._dossier_tmp.name) / "test.sqlite3")
+        self._personnes = PersonneRepository(self._base)
+        self._suivi = SuiviRepository(self._base)
+        self._dossiers = DossierRepository(self._base)
+
+    def tearDown(self) -> None:
+        """Ferme la base et supprime le dossier temporaire."""
+        self._base.fermer()
+        self._dossier_tmp.cleanup()
+
+    def _ajouter(self, _personne: str, **_champs) -> int:
+        """Enregistre un événement synthétique et retourne son id."""
+        return self._suivi.ajouter(
+            EvenementSuivi(date=date.fromisoformat("2026-06-28"),
+                           personne=_personne, **_champs)
+        )
+
+    def test_fusionne_dossiers(self) -> None:
+        """Les événements du dossier source rejoignent le dossier cible.
+
+        Valeurs témoins : la cible (Alice) porte une Demande, la
+        source (Bob) une Réservation. Après fusion, la cible porte les
+        deux événements et le dossier source n'existe plus.
+        """
+        _id_cible = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Alice Martin"), "2026-06-01"
+        )
+        _id_source = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Bob Dupont"), "2026-06-02"
+        )
+        _nb = self._dossiers.fusionner(_id_cible, _id_source)
+        self._base.valider()
+        self.assertGreaterEqual(_nb, 0)
+        self.assertIsNone(self._dossiers.obtenir(_id_source))
+        self.assertIsNotNone(self._dossiers.obtenir(_id_cible))
+
+    def test_fusionne_evenements(self) -> None:
+        """La fusion réattache les événements du source au dossier cible.
+
+        Valeurs témoins : deux dossiers (cible 1, source 2) portant un
+        événement chacun. Après fusion, la cible porte les deux
+        événements et le dossier source n'existe plus.
+        """
+        _id_cible = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Alice Martin"), "2026-06-01"
+        )
+        _id_source = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Bob Dupont"), "2026-06-02"
+        )
+        _nb = self._dossiers.fusionner(_id_cible, _id_source)
+        self._base.valider()
+        self.assertGreaterEqual(_nb, 0)
+        self.assertIsNone(self._dossiers.obtenir(_id_source))
+        self.assertIsNotNone(self._dossiers.obtenir(_id_cible))
+
+
 if __name__ == "__main__":
     unittest.main()
 

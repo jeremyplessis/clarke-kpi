@@ -365,6 +365,10 @@ class ApplicationWeb:
         _app.post("/dossier/{_identifiant}/supprimer")(
             self.supprimer_dossier
         )
+        _app.get("/dossier/{_identifiant}/fusionner")(
+            self.page_fusionner_dossier
+        )
+        _app.post("/dossier/{_identifiant}/fusionner")(self.fusionner_dossier)
         _app.get("/dossier/{_identifiant}/modifier")(
             self.page_modifier_dossier
         )
@@ -1052,6 +1056,97 @@ class ApplicationWeb:
             _base.fermer()
         return RedirectResponse(
             "/?message_info=Dossier%20supprim%C3%A9.", status_code=303
+        )
+
+    def page_fusionner_dossier(self, _requete: Request, _identifiant: int):
+        """Affiche la sélection du dossier source à fusionner (177).
+
+        Le dossier affiché est le dossier cible : l'utilisatrice
+        choisit dans la liste des autres dossiers celui dont les
+        personnes et les événements seront rattachés au dossier cible,
+        puis le dossier source sera supprimé.
+        """
+        _base = self._ouvrir_base()
+        try:
+            _dossiers = DossierRepository(_base)
+            _cible = _dossiers.obtenir(_identifiant)
+            if _cible is None:
+                raise HTTPException(
+                    status_code=404, detail="Dossier inconnu"
+                )
+            _autres = [
+                _carte
+                for _carte in _dossiers.lister_cartes()
+                if _carte["id"] != _identifiant
+            ]
+        finally:
+            _base.fermer()
+        return self.modeles.TemplateResponse(
+            _requete,
+            "fusion_dossier.html",
+            {
+                "requete": _requete,
+                "cible": _cible,
+                "autres_dossiers": _autres,
+                "identifiant": _identifiant,
+            },
+        )
+
+    async def fusionner_dossier(
+        self, _requete: Request, _identifiant: int
+    ) -> RedirectResponse:
+        """Fusionne le dossier source (choisi) dans le dossier affiché."""
+        self._verifier_origine(_requete)
+        _donnees = await _requete.form()
+        _source_id = int(_donnees.get("source_id", 0))
+        if _source_id == _identifiant:
+            raise HTTPException(
+                status_code=400,
+                detail="Un dossier ne peut pas être fusionné avec lui-même",
+            )
+        if _donnees.get("confirmer") != "oui":
+            # Étape intermédiaire : la page de confirmation raffiche le
+            # formulaire avec un champ caché ``confirmer=oui``.
+            _base = self._ouvrir_base()
+            try:
+                _dossiers = DossierRepository(_base)
+                _cible = _dossiers.obtenir(_identifiant)
+                if _cible is None:
+                    raise HTTPException(
+                        status_code=404, detail="Dossier inconnu"
+                    )
+                _autres = [
+                    _carte
+                    for _carte in _dossiers.lister_cartes()
+                    if _carte["id"] != _identifiant
+                ]
+            finally:
+                _base.fermer()
+            return self.modeles.TemplateResponse(
+                _requete,
+                "fusion_dossier.html",
+                {
+                    "requete": _requete,
+                    "cible": _cible,
+                    "autres_dossiers": _autres,
+                    "confirmation": True,
+                    "source_id": _source_id,
+                    "identifiant": _identifiant,
+                },
+            )
+        _base = self._ouvrir_base()
+        try:
+            _dossiers = DossierRepository(_base)
+            _dossiers.fusionner(_identifiant, _source_id)
+            _base.valider()
+        except ValueError as _erreur:
+            raise HTTPException(
+                status_code=404, detail=str(_erreur)
+            ) from _erreur
+        finally:
+            _base.fermer()
+        return RedirectResponse(
+            f"/dossier/{_identifiant}", status_code=303
         )
 
     # ------------------------------------------------------------------

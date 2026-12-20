@@ -5368,3 +5368,86 @@ class TestPersonnesDossierWeb(unittest.TestCase):
             self.assertEqual(_evenement.personne, "Alice Martin")
         finally:
             _base.fermer()
+
+
+class TestFusionDossierWeb(unittest.TestCase):
+    """Tests web de la fusion d'un dossier source dans un dossier cible.
+
+    Valeurs témoins : dossier 1 (Alice Martin, principale) et dossier
+    2 (Bob Dupont rattaché). La fusion du dossier 2 dans le dossier 1
+    transfère personnes et événements, puis supprime le dossier 2.
+    """
+
+    def setUp(self) -> None:
+        """Prépare une base temporaire avec deux dossiers."""
+        self._dossier = tempfile.TemporaryDirectory()
+        self._chemin_base = Path(self._dossier.name) / "test.sqlite3"
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _referentiels = ReferentielRepository(_base)
+            for _table, _valeurs in REFERENTIELS_TEST.items():
+                for _valeur in _valeurs:
+                    _referentiels.obtenir_ou_creer(_table, _valeur)
+            _base.valider()
+        finally:
+            _base.fermer()
+        self._application = ApplicationWeb(self._chemin_base)
+        self._client = TestClient(self._application.application)
+        self._id_cible = creer_dossier(
+            self._chemin_base, "Alice Martin", "Mariage"
+        )
+        self._id_source = creer_dossier(
+            self._chemin_base, "Bob Dupont", "Séances",
+            _date_ouverture="2025-01-22",
+        )
+
+    def tearDown(self) -> None:
+        """Supprime le dossier temporaire."""
+        self._dossier.cleanup()
+
+    def test_page_fusionne_affiche_la_liste_des_autres_dossiers(self) -> None:
+        """Le formulaire de fusion liste les autres dossiers.
+
+        Le numéro du dossier courant (cible) est rappelé sur l'écran.
+        """
+        _reponse = self._client.get(
+            f"/dossier/{self._id_cible}/fusionner"
+        )
+        self.assertEqual(_reponse.status_code, 200)
+        self.assertIn("Fusionner", _reponse.text)
+        self.assertIn('name="source_id"', _reponse.text)
+        self.assertIn(f"n° {self._id_cible}", _reponse.text)
+        self.assertIn(
+            f'action="/dossier/{self._id_cible}/fusionner"',
+            _reponse.text,
+        )
+
+    def test_fusion_confirmee_transfere_personnes_et_evenements(self) -> None:
+        """Le POST confirmé rattache personnes, événements, supprime."""
+        _reponse = self._client.post(
+            f"/dossier/{self._id_cible}/fusionner",
+            data={"source_id": str(self._id_source), "confirmer": "oui"},
+        )
+        # Le client de test suit les redirections : l'affichage final
+        # est celui du dossier cible.
+        self.assertEqual(_reponse.status_code, 200)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _dossiers = DossierRepository(_base)
+            self.assertIsNone(_dossiers.obtenir(self._id_source))
+            self.assertIsNotNone(_dossiers.obtenir(self._id_cible))
+            _rattachees = _dossiers.personnes_dossier(self._id_cible)
+            self.assertEqual(
+                [_p["nom"] for _p in _rattachees],
+                ["Alice Martin", "Bob Dupont"],
+            )
+        finally:
+            _base.fermer()
+
+    def test_fusion_dans_soi_meme_refusee(self) -> None:
+        """Un dossier ne peut pas être fusionné avec lui-même (400)."""
+        _reponse = self._client.post(
+            f"/dossier/{self._id_cible}/fusionner",
+            data={"source_id": str(self._id_cible), "confirmer": "oui"},
+        )
+        self.assertEqual(_reponse.status_code, 400)

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titre %}Fusionner des dossiers{% endblock %}
+{% set onglet_actif = "evenements" %}
+
+{% block contenu %}
+
+{% if confirmation %}
+<div class="carte">
+  <h2 class="section">Confirmer la fusion</h2>
+  <p>
+    Fusionner le dossier <strong>n° {{ source_id }}</strong> dans le
+    dossier <strong>n° {{ identifiant }}</strong> ?
+  </p>
+  <p>
+    Les personnes et les événements du dossier source seront rattachés
+    au dossier n° {{ identifiant }}, puis le dossier source sera
+    supprimé.
+  </p>
+  <p class="aide">Cette action est irréversible.</p>
+  <form method="post" action="/dossier/{{ identifiant }}/fusionner">
+    <input type="hidden" name="source_id" value="{{ source_id }}">
+    <input type="hidden" name="confirmer" value="oui">
+    <div class="actions">
+      <button type="submit" class="primaire">Oui, fusionner</button>
+      <a class="discret" href="/dossier/{{ identifiant }}">
+        Non, revenir au dossier</a>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="carte">
+  <h2 class="section">Fusionner un dossier</h2>
+  <p>
+    Le dossier courant (n° {{ identifiant }}) est le <strong>dossier
+    cible</strong> : choisissez ci-dessous le <strong>dossier
+    source</strong> dont les personnes et les événements seront
+    rattachés à celui-ci. Le dossier source sera ensuite supprimé.
+  </p>
+  <p class="aide">Cette action est irréversible.</p>
+  <form method="post" action="/dossier/{{ identifiant }}/fusionner">
+    <label for="source_id">Dossier source à fusionner dans celui-ci</label>
+    <select name="source_id" id="source_id" required>
+      {% for dossier in autres_dossiers %}
+      <option value="{{ dossier.id }}">
+        n° {{ dossier.id }} — {{ dossier.personne }}
+        ({{ dossier.prestation or "prestation inconnue" }})
+      </option>
+      {% endfor %}
+    </select>
+    <div class="actions">
+      <button type="submit" class="primaire">Fusionner</button>
+      <a class="discret" href="/dossier/{{ identifiant }}">
+        Annuler</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% endblock %}

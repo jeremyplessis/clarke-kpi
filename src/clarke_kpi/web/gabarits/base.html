@@ -190,6 +190,15 @@
        superpose naturellement. */
     td.actions-ligne { white-space: normal; }
     td.actions-ligne a { display: block; margin: .12rem 0; }
+    /* Personnes du dossier (us-176) : la colonne d'actions se réduit
+       à la largeur des deux icônes, affichées côte à côte. */
+    table.personnes-dossier td.actions-ligne {
+      width: 1%; white-space: nowrap;
+    }
+    table.personnes-dossier td.actions-ligne a,
+    table.personnes-dossier td.actions-ligne form {
+      display: inline-block; margin: 0;
+    }
     /* Ligne d'événement cliquable (124) : un clic n'importe où sur la
        ligne ouvre la modification ; surlignage au survol et au focus
        clavier, retour à l'état repos hors interaction. */

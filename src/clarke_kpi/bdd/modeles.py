@@ -1912,6 +1912,58 @@ class DossierRepository:
             "DELETE FROM dossier WHERE id = ?", (_identifiant,)
         )
 
+    def fusionner(self, _cible_id: int, _source_id: int) -> int:
+        """Fusionne le dossier source dans le dossier cible.
+
+        Tous les événements de suivi rattachés au dossier source sont
+        réattachés au dossier cible, ses rattachements de personnes
+        (``dossier_personne``, us-176) lui sont transférés, puis le
+        dossier source est supprimé. Une personne déjà rattachée aux
+        deux dossiers ne compte qu'une fois sur la cible ; le contact
+        principal de la cible est conservé si elle en a déjà un.
+
+        :param _cible_id: identifiant du dossier cible (destinataire).
+        :param _source_id: identifiant du dossier source (fusionné).
+        :returns: le nombre d'événements déplacés.
+        """
+        _curseur = self._base.connexion.execute(
+            "UPDATE suivi_activite SET dossier_id = ? WHERE dossier_id = ?",
+            (_cible_id, _source_id),
+        )
+        # Transfert des rattachements de personnes : tous en secondaire
+        # (principale = 0), pour ne pas heurter l'index partiel unique
+        # du contact principal si la cible en a déjà un.
+        self._base.connexion.execute(
+            "INSERT OR IGNORE INTO dossier_personne "
+            "(dossier_id, personne_id, principale) "
+            "SELECT ?, personne_id, 0 "
+            "FROM dossier_personne WHERE dossier_id = ?",
+            (_cible_id, _source_id),
+        )
+        # Si la cible n'a pas de contact principal, le principal du
+        # source le devient (sinon il reste un secondaire).
+        _principale_cible = self._base.connexion.execute(
+            "SELECT 1 FROM dossier_personne "
+            "WHERE dossier_id = ? AND principale = 1",
+            (_cible_id,),
+        ).fetchone()
+        if _principale_cible is None:
+            self._base.connexion.execute(
+                "UPDATE dossier_personne SET principale = 1 "
+                "WHERE dossier_id = ? AND personne_id = ("
+                "SELECT personne_id FROM dossier_personne "
+                "WHERE dossier_id = ? AND principale = 1)",
+                (_cible_id, _source_id),
+            )
+        self._base.connexion.execute(
+            "DELETE FROM dossier_personne WHERE dossier_id = ?",
+            (_source_id,),
+        )
+        self._base.connexion.execute(
+            "DELETE FROM dossier WHERE id = ?", (_source_id,)
+        )
+        return int(_curseur.rowcount)
+
     #: Actions publiques qui ouvrent un dossier (règle D2, reprise par
     #: le rattachement rétroactif R1-R7).
     ACTIONS_OUVERTURE = ("Demande", "Réservation")

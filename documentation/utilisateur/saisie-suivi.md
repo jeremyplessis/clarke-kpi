@@ -142,6 +142,10 @@ L'écran d'un dossier récapitule tout ce qui concerne la demande :
 - l'icône « **✏️** », à côté de la corbeille 🗑️ à droite du nom :
   corrige les informations du dossier sans toucher aux événements
   (voir ci-dessous) ;
+- le lien « **Fusionner** » (icône de fusion, à côté de la corbeille 🗑️) :
+  regroupe dans ce dossier les personnes et les événements d'un autre
+  dossier — utile quand le même client a été suivi dans deux dossiers
+  (voir « Fusionner deux dossiers » ci-dessous) ;
 - le bouton « **Ghost 👻** » : ferme le dossier quand un contact ne répond
   plus. Un dossier fermé affiche son motif et sa date ; lui ajouter un
   événement le **réouvre** automatiquement ;
@@ -486,6 +490,46 @@ flowchart LR
     B -- "Oui, supprimer" --> C["💥 Événement supprimé<br/>retour à l'écran du dossier"]
     B -- "Non, revenir aux événements du dossier" --> D["📂 Liste des événements<br/>du dossier"]
 ```
+
+### 🔀 Fusionner deux dossiers
+
+Quand le même client a été suivi dans **deux dossiers** (saisie en
+double, par exemple), la fusion les regroupe. Depuis l'écran du dossier
+que vous voulez **conserver** (le **dossier cible**), cliquez sur le
+lien « **Fusionner** » de son en-tête :
+
+1. un écran liste **les autres dossiers** (n°, personne, prestation) :
+   choisissez celui à **fusionner** (le **dossier source**) ;
+2. une **page de confirmation** rappelle la fusion demandée :
+   « Fusionner le dossier n° X dans le dossier n° Y ? » ;
+3. après confirmation, les **personnes rattachées** et les
+   **événements** du dossier source rejoignent le dossier cible, et le
+   dossier source **disparaît**.
+
+```mermaid
+flowchart LR
+    A["🔀 Lien Fusionner<br/>sur l'écran du dossier cible"] --> B["📋 Choix du dossier source<br/>dans la liste des autres dossiers"]
+    B --> C["⚠️ Confirmation<br/>« Fusionner n° X dans n° Y ? »"]
+    C -- "Oui, fusionner" --> D["✅ Personnes + événements<br/>transférés, dossier source supprimé<br/>retour à l'écran du dossier cible"]
+    C -- "Non, revenir au dossier" --> E["📂 Écran du dossier cible,<br/>rien n'a changé"]
+```
+
+Points importants :
+
+- la fusion est **définitive** : le dossier source n'existe plus après
+  coup (ses événements, en revanche, sont **conservés** — ils appartiennent
+  désormais au dossier cible) ;
+- une personne déjà rattachée aux **deux** dossiers ne compte qu'**une
+  fois** sur le dossier cible ;
+- le **contact principal** du dossier cible est conservé ; si la cible
+  n'en a pas, celui du source le devient ;
+- aucun événement n'est perdu : seul le **rattachement** change.
+
+> 📝 **Exemple** — Léa a un dossier « Mariage » et un doublon créé par
+> erreur. Ouvrez le dossier « Mariage » (cible), cliquez « **Fusionner** »,
+> choisissez le doublon dans la liste, confirmez : le doublon disparaît,
+> et tous ses événements et personnes se retrouvent dans le dossier
+> « Mariage ».
 
 ### 🔒 Le dernier événement d'un dossier ne peut pas être supprimé
 
