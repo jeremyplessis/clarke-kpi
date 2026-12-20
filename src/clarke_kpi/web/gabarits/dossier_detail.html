@@ -49,8 +49,9 @@
       {% endif %}
     </p>
     <p class="aide">
-      {% if personne.telephone %}📞 {{ personne.telephone }}{% endif %}
-      {% if personne.email %} — ✉️ {{ personne.email }}{% endif %}
+      {% for _tel in personne.telephones %}📞 {{ _tel }} {% endfor %}
+      {% for _email in personne.emails %}✉️ {{ _email }} {% endfor %}
+      {% for _insta in personne.instagram %}📷 {{ _insta }}{% endfor %}
     </p>
     <div class="actions">
       <a class="primaire" href="{{ url_ajouter_evenement }}">Ajouter un événement</a>

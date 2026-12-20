@@ -85,8 +85,14 @@ c'est un changement voulu, couvert par les nouveaux contrôles du dépôt.
   - `TelephoneUtiliseError` devient `CoordonneeUtiliseeError(type, valeur,
     personne)` — garde le comportement de message clair ; les autres
     exceptions (`ValeurObligatoireError`…) restent inchangées.
-- `obtenir_ou_creer` refuse une personne nouvelle sans aucune coordonnée
-  (`CoordonneeObligatoireError`).
+- `obtenir_ou_creer` accepte désormais trois listes de coordonnées
+  (contrôle d'unicité pour les valeurs fournies) mais **n'impose pas** le
+  minimum d'une coordonnée : l'import initial crée des personnes sans
+  coordonnée (le classeur n'en porte pas) et les personnes historiques
+  migrées peuvent en être dépourvues. La règle « au moins une coordonnée »
+  est appliquée à la couche web (validation des formulaires « + Dossier »
+  et modification de dossier) et par `definir_coordonnees`, qui refuse un
+  remplacement par trois listes vides.
 
 ### 4. Formulaires : lignes dynamiques en HTML + JS léger (pas de HTMX)
 

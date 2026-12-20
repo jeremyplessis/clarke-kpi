@@ -121,28 +121,29 @@ class TestSauvegarde(unittest.TestCase):
 
     def test_sauvegarde_avant_migration(self) -> None:
         """La sauvegarde précède la modification : elle garde l'état
-        antérieur (colonne ``email`` absente), la base est migrée."""
+        antérieur (colonne ``email`` de l'ancien format présente), la
+        base est migrée (us-175 : colonne retirée)."""
         _base = BaseDonnees(self._chemin)
         try:
             PersonneRepository(_base).obtenir_ou_creer("Alice Martin")
         finally:
             _base.fermer()
         _connexion = sqlite3.connect(self._chemin)
-        _connexion.execute("ALTER TABLE personne DROP COLUMN email")
+        _connexion.execute("ALTER TABLE personne ADD COLUMN email TEXT")
         _connexion.commit()
         _connexion.close()
-        self.assertNotIn("email", _colonnes(self._chemin, "personne"))
+        self.assertIn("email", _colonnes(self._chemin, "personne"))
         _base = BaseDonnees(self._chemin)
         _base.fermer()
         _noms = _sauvegardes(self._chemin)
         self.assertEqual(len(_noms), 1)
         _sauvegarde = self._chemin.parent / _noms[0]
-        self.assertNotIn(
+        self.assertIn(
             "email",
             _colonnes(_sauvegarde, "personne"),
             "la sauvegarde doit garder l'état antérieur",
         )
-        self.assertIn("email", _colonnes(self._chemin, "personne"))
+        self.assertNotIn("email", _colonnes(self._chemin, "personne"))
 
     def test_detection_index_manquant(self) -> None:
         """Un index de migration absent déclenche la sauvegarde."""
@@ -254,9 +255,9 @@ class TestRotation(unittest.TestCase):
 
     def test_echec_de_sauvegarde_bloque_migration(self) -> None:
         """Une copie impossible empêche la migration : la colonne
-        manquante le reste, aucune sauvegarde n'existe."""
+        de l'ancien format reste en place, aucune sauvegarde n'existe."""
         _connexion = sqlite3.connect(self._chemin)
-        _connexion.execute("ALTER TABLE personne DROP COLUMN email")
+        _connexion.execute("ALTER TABLE personne ADD COLUMN email TEXT")
         _connexion.commit()
         _connexion.close()
         with mock.patch(
@@ -266,7 +267,7 @@ class TestRotation(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 BaseDonnees(self._chemin)
         self.assertEqual(_sauvegardes(self._chemin), [])
-        self.assertNotIn("email", _colonnes(self._chemin, "personne"))
+        self.assertIn("email", _colonnes(self._chemin, "personne"))
 
     def test_echec_de_rotation_ne_bloque_pas(self) -> None:
         """Une suppression impossible d'une ancienne sauvegarde est
@@ -460,16 +461,17 @@ class TestPassesDemarrage(unittest.TestCase):
         self._base.connexion.commit()
         self._base.fermer()
         _connexion = sqlite3.connect(self._chemin)
-        _connexion.execute("ALTER TABLE personne DROP COLUMN email")
+        _connexion.execute("ALTER TABLE personne ADD COLUMN email TEXT")
         _connexion.commit()
         _connexion.close()
         ApplicationWeb(self._chemin)
         _noms = _sauvegardes(self._chemin)
         self.assertEqual(len(_noms), 1)
-        # Les trois modifications ont bien eu lieu.
+        # Les trois modifications ont bien eu lieu (dont la migration
+        # us-175 : la colonne email de l'ancien format a disparu).
         _base = BaseDonnees(self._chemin)
         try:
-            self.assertIn("email", _colonnes(self._chemin, "personne"))
+            self.assertNotIn("email", _colonnes(self._chemin, "personne"))
             self.assertEqual(
                 DossierRepository(_base).compter_orphelins(), 0
             )

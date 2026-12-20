@@ -34,7 +34,9 @@ from clarke_kpi.bdd.modeles import (
     PersonneRepository,
     ReferentielRepository,
     SuiviRepository,
-    TelephoneUtiliseError,
+    CoordonneeObligatoireError,
+    CoordonneeUtiliseError,
+    TABLES_COORDONNEES,
     analyser_libelle_couple,
     libelle_couple,
     normaliser_detail,
@@ -122,10 +124,9 @@ DATES_PAR_PAGE = 5
 
 #: Champs du formulaire « + Dossier » (R1). La prestation se choisit
 #: dans une déroulante unique de libellés « Nom — Détails » (125).
+#: Les coordonnées vivent dans :data:`CHAMPS_COORDONNEES` (us-175).
 CHAMPS_FORMULAIRE_DOSSIER = (
     "personne",
-    "telephone",
-    "email",
     "statut_contact",
     "prestation",
     "date",
@@ -137,14 +138,47 @@ CHAMPS_FORMULAIRE_DOSSIER = (
     "commentaire",
 )
 
+#: Champs de coordonnées des formulaires de dossier (us-175) : chaque
+#: type est saisi sous forme d'une liste de zones dynamiques, envoyée
+#: en POST sous la clé « <champ>[] ».
+CHAMPS_COORDONNEES = ("telephone", "email", "instagram")
+
 #: Champs du formulaire de modification d'un dossier (98) : le nom de
 #: la personne est figé, les événements ne se modifient pas ici.
+#: Les coordonnées vivent dans :data:`CHAMPS_COORDONNEES` (us-175).
 CHAMPS_FORMULAIRE_MODIFICATION = (
-    "telephone",
-    "email",
     "statut_contact",
     "prestation",
 )
+
+
+def _saisies_coordonnees(
+    _valeurs: dict[str, tuple[str, ...]],
+) -> tuple[tuple[str, ...], ...]:
+    """Coordonnées saisies, nettoyées des valeurs vides (us-175).
+
+    :returns: un tuple de valeurs par type, dans l'ordre de
+        :data:`TABLES_COORDONNEES` (déballable directement dans
+        ``PersonneRepository.definir_coordonnees``).
+    """
+    return tuple(
+        tuple(
+            _valeur.strip()
+            for _valeur in _valeurs[_champ]
+            if _valeur.strip()
+        )
+        for _champ in CHAMPS_COORDONNEES
+    )
+
+
+def champ_coordonnee(_type: str) -> str:
+    """Clé de formulaire d'un type de coordonnée (us-175).
+
+    ``personne_telephone`` → ``telephone`` : la table porteuse et le
+    champ POST partagent le même suffixe.
+    """
+    return _type.replace("personne_", "")
+
 
 #: Clés d'URL des filtres de période sur la page KPI.
 CLES_PERIODE = ("annee_debut", "mois_debut", "annee_fin", "mois_fin")
@@ -640,8 +674,11 @@ class ApplicationWeb:
         """
         return {
             "personne": "",
-            "telephone": "",
-            "email": "",
+            # Une seule zone vide par type de coordonnée à l'ouverture
+            # (us-175) : les lignes supplémentaires s'ajoutent au clic.
+            "telephone": ("",),
+            "email": ("",),
+            "instagram": ("",),
             "statut_contact": _defauts["statut_contact"],
             "prestation": _defauts["prestation"],
             "date": date.today().isoformat(),
@@ -667,6 +704,7 @@ class ApplicationWeb:
             _champ: str(_formulaire.get(_champ) or "")
             for _champ in CHAMPS_FORMULAIRE_DOSSIER
         }
+        _valeurs.update(self._lire_coordonnees(_formulaire))
         _base = self._ouvrir_base()
         try:
             # Les listes concernées n'offrent plus de choix vide : un
@@ -691,9 +729,16 @@ class ApplicationWeb:
         try:
             _referentiels = ReferentielRepository(_base)
             _personnes = PersonneRepository(_base)
-            # Personne : réutilisation par nom normalisé, sinon création
-            # avec ses coordonnées (le statut alimente le premier
-            # événement, le statut de la personne reste dérivé).
+            # Coordonnées saisies (us-175) : valeurs vides ignorées, le
+            # nettoyage et le contrôle d'unicité relèvent du dépôt.
+            _saisies = {
+                _champ: tuple(
+                    _valeur.strip()
+                    for _valeur in _valeurs[_champ]
+                    if _valeur.strip()
+                )
+                for _champ in CHAMPS_COORDONNEES
+            }
             _nom = _valeurs["personne"].strip()
             _pid = _personnes.trouver_par_nom_normalise(_nom)
             if _pid is not None:
@@ -702,25 +747,22 @@ class ApplicationWeb:
                 ).fetchone()
                 if _ligne and _ligne["nom"] != _nom:
                     _nom = str(_ligne["nom"])
-                # Coordonnées : seuls les champs non vides mettent à
-                # jour la fiche, un champ vide laisse la coordonnée
-                # enregistrée inchangée (94).
-                _telephone = _optionnel(_valeurs["telephone"])
-                _email = _optionnel(_valeurs["email"])
-                if _telephone or _email:
-                    _existante = _personnes.obtenir(_pid)
+                # Coordonnées : une saisie non vide remplace les
+                # coordonnées portées par la personne ; une saisie vide
+                # les laisse inchangées (94, us-175).
+                if any(_saisies.values()):
                     _personnes.definir_coordonnees(
                         _pid,
-                        _telephone
-                        or (_existante.telephone if _existante else None),
-                        _email
-                        or (_existante.email if _existante else None),
+                        _saisies["telephone"],
+                        _saisies["email"],
+                        _saisies["instagram"],
                     )
             else:
                 _personnes.obtenir_ou_creer(
                     _nom,
-                    _optionnel(_valeurs["telephone"]),
-                    _optionnel(_valeurs["email"]),
+                    _saisies["telephone"],
+                    _saisies["email"],
+                    _saisies["instagram"],
                 )
             # Statut : alimente la personne, plus le premier événement
             # (98) ; « client » est définitif (date de passage client).
@@ -759,7 +801,7 @@ class ApplicationWeb:
             _evenement.dossier_id = _dossier_id
             SuiviRepository(_base).ajouter(_evenement)
             _base.valider()
-        except TelephoneUtiliseError as _erreur:
+        except (CoordonneeUtiliseError, ValueError) as _erreur:
             _base.annuler()
             return self._reafficher_nouveau_dossier(
                 _requete, _valeurs, {"telephone": str(_erreur)}
@@ -1025,8 +1067,11 @@ class ApplicationWeb:
         (résolu par identité) : la liste n'offre plus de choix vide.
         """
         return {
-            "telephone": (_personne.telephone or "") if _personne else "",
-            "email": (_personne.email or "") if _personne else "",
+            # Listes de coordonnées actuelles de la personne (us-175) ;
+            # une seule zone vide par type sans coordonnée enregistrée.
+            "telephone": _personne.telephones if _personne else (),
+            "email": _personne.emails if _personne else (),
+            "instagram": _personne.instagram if _personne else (),
             "statut_contact": (
                 _personne.statut or _defauts["statut_contact"]
             )
@@ -1075,6 +1120,7 @@ class ApplicationWeb:
             _champ: str(_formulaire.get(_champ) or "")
             for _champ in CHAMPS_FORMULAIRE_MODIFICATION
         }
+        _valeurs.update(self._lire_coordonnees(_formulaire))
         _base = self._ouvrir_base()
         try:
             _dossier = self._dossier_ou_404(_base, _identifiant)
@@ -1095,8 +1141,7 @@ class ApplicationWeb:
                 try:
                     _personnes.definir_coordonnees(
                         _dossier.personne_id,
-                        _optionnel(_valeurs["telephone"]),
-                        _optionnel(_valeurs["email"]),
+                        *_saisies_coordonnees(_valeurs),
                     )
                     _personnes.definir_statut(
                         _dossier.personne_id,
@@ -1109,7 +1154,10 @@ class ApplicationWeb:
                         ),
                     )
                     _base.valider()
-                except TelephoneUtiliseError as _erreur:
+                except CoordonneeUtiliseError as _erreur:
+                    _base.annuler()
+                    _erreurs[champ_coordonnee(_erreur.type)] = str(_erreur)
+                except CoordonneeObligatoireError as _erreur:
                     _base.annuler()
                     _erreurs["telephone"] = str(_erreur)
                 except Exception:
@@ -1153,26 +1201,42 @@ class ApplicationWeb:
         _base: BaseDonnees,
         _dossier,
         _personne,
-        _valeurs: dict[str, str],
+        _valeurs: dict,
     ) -> dict[str, str]:
-        """Vérifie le formulaire de modification d'un dossier (98).
+        """Vérifie le formulaire de modification d'un dossier (98, us-175).
 
         :returns: dictionnaire champ -> message d'erreur (vide si tout
             va bien).
         """
         _erreurs: dict[str, str] = {}
-        _telephone = _valeurs["telephone"].strip()
-        if _telephone:
-            _proprietaire = PersonneRepository(
-                _base
-            ).telephone_utilise_par_autre(
-                _telephone, _dossier.personne_id
-            )
-            if _proprietaire:
-                _erreurs["telephone"] = (
-                    f"Le téléphone « {_telephone} » est déjà "
-                    f"celui de « {_proprietaire} »."
+        _personnes = PersonneRepository(_base)
+        # Au moins une coordonnée (us-175) : la suppression de toutes
+        # les lignes est refusée, les coordonnées enregistrées restent
+        # en place.
+        if not any(_saisies_coordonnees(_valeurs)):
+            _erreurs["telephone"] = str(CoordonneeObligatoireError())
+        for _champ, _table in zip(CHAMPS_COORDONNEES, TABLES_COORDONNEES):
+            _saisies: list[str] = []
+            for _rang, _valeur in enumerate(_valeurs[_champ], start=1):
+                _valeur = _valeur.strip()
+                if not _valeur:
+                    continue
+                if _valeur in _saisies:
+                    _erreurs[_champ] = (
+                        f"« {_valeur} » figure deux fois "
+                        f"(ligne {_rang}) : une coordonnée ne peut pas "
+                        "être saisie deux fois."
+                    )
+                    continue
+                _saisies.append(_valeur)
+                _proprietaire = _personnes.coordonnee_utilisee_par_autre(
+                    _table, _valeur, _dossier.personne_id
                 )
+                if _proprietaire:
+                    _erreurs[_champ] = (
+                        f"« {_valeur} » (ligne {_rang}) est déjà "
+                        f"portée par « {_proprietaire} »."
+                    )
         _statut = (_valeurs["statut_contact"] or "").strip().lower()
         # Le statut obligatoire « client » est reconnu par son nom
         # actuel (117) : un renommage ne casse pas la règle définitive.
@@ -1371,11 +1435,11 @@ class ApplicationWeb:
                 _valeurs[_champ] = _defaut
 
     @staticmethod
-    def _personnes_connues(_base: BaseDonnees) -> list[dict[str, str]]:
-        """Données des personnes actives pour la remontée (94, 98).
+    def _personnes_connues(_base: BaseDonnees) -> list[dict]:
+        """Données des personnes actives pour la remontée (94, 98, us-175).
 
         Chaque entrée porte le nom, sa clé normalisée (même règle que
-        l'anti-doublon), les coordonnées enregistrées et le statut
+        l'anti-doublon), toutes ses coordonnées par type et le statut
         stocké. Réservé aux écrans « + Dossier » : le formulaire
         d'événement n'embarque pas ces données.
         """
@@ -1383,8 +1447,9 @@ class ApplicationWeb:
             {
                 "nom": _personne.nom,
                 "cle": PersonneRepository.normaliser_nom(_personne.nom),
-                "telephone": _personne.telephone or "",
-                "email": _personne.email or "",
+                "telephone": list(_personne.telephones),
+                "email": list(_personne.emails),
+                "instagram": list(_personne.instagram),
                 "statut": _personne.statut or "",
             }
             for _personne in PersonneRepository(_base).lister_actives()
@@ -2653,49 +2718,76 @@ class ApplicationWeb:
                 )
         return _erreurs
 
+    @staticmethod
+    def _lire_coordonnees(_formulaire) -> dict[str, tuple[str, ...]]:
+        """Lit les listes de coordonnées du POST (us-175).
+
+        Chaque type arrive sous la clé « ``<champ>[]`` » (zones de
+        saisie dynamiques) : les valeurs vides sont conservées telles
+        quelles pour le réaffichage, leur nettoyage relève des
+        vérifications et du dépôt.
+        """
+        return {
+            _champ: tuple(
+                str(_valeur)
+                for _valeur in _formulaire.getlist(f"{_champ}[]")
+            )
+            for _champ in CHAMPS_COORDONNEES
+        }
+
     def _verifier_coordonnees(
         self,
         _base: BaseDonnees,
         _valeurs: dict,
         _personne_existante: bool = False,
     ) -> dict[str, str]:
-        """Vérifie que le téléphone saisi ne crée pas de doublon (D2).
+        """Vérifie les coordonnées saisies du formulaire « + Dossier ».
 
-        Pour une personne qui serait créée par cette saisie, le
-        téléphone doit être inutilisé. Pour une personne existante
-        (« + Dossier », 94), seul le téléphone d'une **autre**
-        personne est refusé : celui de la personne visée reste
-        valide. Les autres formulaires (événement) ignorent les
-        coordonnées d'une personne existante et gardent le
-        comportement historique.
+        Chaque coordonnée non vide doit être inutilisée hors la personne
+        visée, et ne pas figurer deux fois dans la saisie (us-175). Une
+        personne nouvelle doit posséder au moins une coordonnée ;
+        pour une personne existante, une saisie vide laisse ses
+        coordonnées enregistrées inchangées.
 
         :returns: dictionnaire champ -> message d'erreur (vide si OK).
         """
         _erreurs: dict[str, str] = {}
-        _telephone = _valeurs["telephone"].strip()
-        if not _telephone:
-            return _erreurs
         _personnes = PersonneRepository(_base)
         _pid = _personnes.trouver_par_nom_normalise(
             _valeurs["personne"].strip()
         )
-        if _pid is not None:
-            if not _personne_existante:
-                return _erreurs
-            _proprietaire = _personnes.telephone_utilise_par_autre(
-                _telephone, _pid
-            )
-            if _proprietaire:
-                _erreurs["telephone"] = (
-                    f"Le téléphone « {_telephone} » est déjà "
-                    f"celui de « {_proprietaire} »."
-                )
+        if _pid is not None and not _personne_existante:
             return _erreurs
-        if _personnes.telephone_utilise(_telephone):
-            _erreurs["telephone"] = (
-                f"Le téléphone « {_telephone} » est déjà "
-                "celui d'une autre personne."
-            )
+        if _pid is None and not any(
+            _valeur.strip()
+            for _champ in CHAMPS_COORDONNEES
+            for _valeur in _valeurs[_champ]
+        ):
+            _erreurs["telephone"] = str(CoordonneeObligatoireError())
+            return _erreurs
+        _exclue = _pid if _personne_existante else 0
+        for _champ, _table in zip(CHAMPS_COORDONNEES, TABLES_COORDONNEES):
+            _saisies: list[str] = []
+            for _rang, _valeur in enumerate(_valeurs[_champ], start=1):
+                _valeur = _valeur.strip()
+                if not _valeur:
+                    continue
+                if _valeur in _saisies:
+                    _erreurs[_champ] = (
+                        f"« {_valeur} » figure deux fois "
+                        f"(ligne {_rang}) : une coordonnée ne peut pas "
+                        "être saisie deux fois."
+                    )
+                    continue
+                _saisies.append(_valeur)
+                _proprietaire = _personnes.coordonnee_utilisee_par_autre(
+                    _table, _valeur, _exclue
+                )
+                if _proprietaire:
+                    _erreurs[_champ] = (
+                        f"« {_valeur} » (ligne {_rang}) est déjà "
+                        f"portée par « {_proprietaire} »."
+                    )
         return _erreurs
 
     def _construire_evenement(self, _valeurs: dict) -> EvenementSuivi:

@@ -146,32 +146,68 @@ class ValeurObligatoireError(Exception):
         )
 
 
-class TelephoneUtiliseError(Exception):
-    """Levée quand un téléphone déjà porté par une personne est ressaisi.
+class CoordonneeUtiliseError(Exception):
+    """Levée quand une coordonnée déjà portée par une personne est ressaisie.
 
-    Deux personnes ne peuvent pas partager le même téléphone non vide
-    (demande D2) : la création d'une personne avec un téléphone existant
-    est refusée avec un message clair.
+    Une coordonnée non vide (téléphone, email, compte Instagram) ne peut
+    pas être partagée par deux personnes (us-175) : l'enregistrement est
+    refusé avec un message clair.
     """
 
-    def __init__(self, _telephone: str, _personne: str) -> None:
-        """Mémorise le téléphone refusé et la personne qui le porte."""
-        self.telephone = _telephone
+    def __init__(self, _type: str, _valeur: str, _personne: str) -> None:
+        """Mémorise le type, la valeur refusée et la personne qui la porte."""
+        self.type = _type
+        self.valeur = _valeur
         self.personne = _personne
         super().__init__(
-            f"Le téléphone « {_telephone} » est déjà celui de "
+            f"La coordonnée « {_valeur} » ({_type}) est déjà celle de "
             f"« {_personne} »."
         )
 
 
+class CoordonneeObligatoireError(Exception):
+    """Levée quand une personne n'a plus aucune coordonnée (us-175).
+
+    Une personne doit posséder au moins un numéro de téléphone, une
+    adresse email ou un compte Instagram : le remplacement de toutes ses
+    coordonnées par des listes vides est refusé.
+    """
+
+    def __init__(self) -> None:
+        """Message clair invitant à renseigner au moins une coordonnée."""
+        super().__init__(
+            "Une personne doit posséder au moins un numéro de téléphone, "
+            "une adresse email ou un compte Instagram."
+        )
+
+
+#: Types de coordonnées d'une personne : tables porteuses (us-175).
+#: Tuple de liste blanche : toute requête ciblant l'une de ces tables
+#: passe par lui (même convention que TABLES_REFERENTIELLES).
+TABLES_COORDONNEES = (
+    "personne_telephone",
+    "personne_email",
+    "personne_instagram",
+)
+
+
 @dataclass
 class Personne:
-    """Une personne suivie, avec ses coordonnées structurées (D2)."""
+    """Une personne suivie, avec ses coordonnées structurées (D2, us-175).
+
+    Les coordonnées sont des listes : une personne peut porter plusieurs
+    numéros de téléphone, adresses email et comptes Instagram, chacun
+    unique parmi toutes les personnes.
+    """
 
     id: int
     nom: str
-    telephone: str | None = None
-    email: str | None = None
+    #: Numéros de téléphone portés par la personne (ordre d'insertion).
+    telephones: tuple[str, ...] = ()
+    #: Adresses email portées par la personne (ordre d'insertion).
+    emails: tuple[str, ...] = ()
+    #: Comptes Instagram portés par la personne (ordre d'insertion).
+    instagram: tuple[str, ...] = ()
     #: Statut stocké de la personne (« prospect » ou « client », 98) ;
     #: None = « statut inconnu ».
     statut: str | None = None
@@ -674,19 +710,25 @@ class PersonneRepository:
     def obtenir_ou_creer(
         self,
         _nom: str,
-        _telephone: str | None = None,
-        _email: str | None = None,
+        _telephones: tuple[str, ...] = (),
+        _emails: tuple[str, ...] = (),
+        _instagram: tuple[str, ...] = (),
     ) -> int:
         """Retourne l'identifiant d'une personne, en la créant si nécessaire.
 
-        Les coordonnées ne sont renseignées qu'à la création : une personne
-        existante n'est jamais modifiée par ce passage (demande D2).
+        Les coordonnées fournies ne sont enregistrées qu'à la création :
+        une personne existante n'est jamais modifiée par ce passage
+        (demande D2). Aucun minimum de coordonnées n'est imposé ici :
+        l'import initial crée des personnes sans coordonnée (le classeur
+        n'en porte pas) — la règle « au moins une coordonnée » relève de
+        la couche web et de :meth:`definir_coordonnees` (us-175).
 
         :param _nom: nom exact de la personne.
-        :param _telephone: téléphone facultatif, enregistré si création.
-        :param _email: adresse email facultative, enregistrée si création.
-        :raises TelephoneUtiliseError: si la personne doit être créée et
-            que le téléphone est déjà porté par une autre personne.
+        :param _telephones: téléphones facultatifs, enregistrés si création.
+        :param _emails: emails facultatifs, enregistrés si création.
+        :param _instagram: comptes Instagram facultatifs, si création.
+        :raises CoordonneeUtiliseError: si une coordonnée fournie est
+            déjà portée par une autre personne.
         """
         _curseur = self._base.connexion.execute(
             "SELECT id FROM personne WHERE nom = ?", (_nom,)
@@ -694,26 +736,123 @@ class PersonneRepository:
         _ligne = _curseur.fetchone()
         if _ligne:
             return _ligne["id"]
-        _tel = _telephone.strip() if _telephone else ""
-        if _tel:
-            _ligne = self._base.connexion.execute(
-                "SELECT id, nom FROM personne "
-                "WHERE telephone = ? AND telephone != ''",
-                (_tel,),
-            ).fetchone()
-            if _ligne:
-                raise TelephoneUtiliseError(_tel, _ligne["nom"])
-        _curseur = self._base.connexion.execute(
-            "INSERT INTO personne (nom, telephone, email) VALUES (?, ?, ?)",
-            (_nom, _tel or None, _email or None),
+        _propres = self._coordonnees_propres(
+            _telephones, _emails, _instagram, _personne_id=None
         )
-        return int(_curseur.lastrowid)
+        _curseur = self._base.connexion.execute(
+            "INSERT INTO personne (nom) VALUES (?)", (_nom,)
+        )
+        _id = int(_curseur.lastrowid)
+        self._ecrire_coordonnees(_id, _propres)
+        return _id
+
+    def _lister_coordonnees(
+        self, _personne_id: int
+    ) -> dict[str, tuple[str, ...]]:
+        """Retourne les coordonnées d'une personne, par type (us-175)."""
+        _coordonnees: dict[str, tuple[str, ...]] = {}
+        for _table in TABLES_COORDONNEES:
+            _lignes = self._base.connexion.execute(
+                f"SELECT valeur FROM {_table} "
+                "WHERE personne_id = ? ORDER BY id",
+                (_personne_id,),
+            ).fetchall()
+            _coordonnees[_table] = tuple(
+                _ligne["valeur"] for _ligne in _lignes
+            )
+        return _coordonnees
+
+    def _coordonnees_propres(
+        self,
+        _telephones: tuple[str, ...],
+        _emails: tuple[str, ...],
+        _instagram: tuple[str, ...],
+        _personne_id: int | None,
+    ) -> dict[str, tuple[str, ...]]:
+        """Nettoie et vérifie les coordonnées avant écriture (us-175).
+
+        Valeurs vides retirées, doublon intra-personne refusé, valeur
+        déjà portée par une **autre** personne refusée.
+
+        :param _personne_id: ``None`` pour une création (toute autre
+            personne fait obstacle) ; sinon son identifiant, exclu du
+            contrôle d'unicité.
+        :raises CoordonneeUtiliseError: si une valeur est déjà portée.
+        :raises ValueError: si une valeur figure deux fois dans la même
+            liste.
+        """
+        _propres: dict[str, tuple[str, ...]] = {}
+        for _table, _valeurs in (
+            ("personne_telephone", _telephones),
+            ("personne_email", _emails),
+            ("personne_instagram", _instagram),
+        ):
+            _nettoyees: list[str] = []
+            for _valeur in _valeurs:
+                _valeur = _valeur.strip() if _valeur else ""
+                if not _valeur:
+                    continue
+                if _valeur in _nettoyees:
+                    raise ValueError(
+                        f"La coordonnée « {_valeur} » figure deux fois "
+                        "dans la saisie de la même personne."
+                    )
+                _proprietaire = self.porteur_coordonnee(_table, _valeur)
+                if _proprietaire is not None and _proprietaire != (
+                    _personne_id
+                ):
+                    _ligne = self._base.connexion.execute(
+                        "SELECT nom FROM personne WHERE id = ?",
+                        (_proprietaire,),
+                    ).fetchone()
+                    raise CoordonneeUtiliseError(
+                        _table, _valeur, str(_ligne["nom"])
+                    )
+                _nettoyees.append(_valeur)
+            _propres[_table] = tuple(_nettoyees)
+        return _propres
+
+    def porteur_coordonnee(
+        self, _type: str, _valeur: str
+    ) -> int | None:
+        """Identifiant du porteur d'une coordonnée non vide, sinon None.
+
+        :param _type: un élément de :data:`TABLES_COORDONNEES`.
+        """
+        if _type not in TABLES_COORDONNEES or not _valeur.strip():
+            return None
+        _ligne = self._base.connexion.execute(
+            f"SELECT personne_id FROM {_type} WHERE valeur = ?",
+            (_valeur.strip(),),
+        ).fetchone()
+        return int(_ligne["personne_id"]) if _ligne else None
+
+    def _ecrire_coordonnees(
+        self, _personne_id: int, _coordonnees: dict[str, tuple[str, ...]]
+    ) -> None:
+        """Remplace l'intégralité des coordonnées d'une personne (us-175).
+
+        Les lignes existantes des trois tables sont supprimées puis
+        réécrites, sans validation : l'appelante maîtrise la
+        transaction (``valider`` / ``annuler``).
+        """
+        for _table in TABLES_COORDONNEES:
+            self._base.connexion.execute(
+                f"DELETE FROM {_table} WHERE personne_id = ?",
+                (_personne_id,),
+            )
+            for _valeur in _coordonnees.get(_table, ()):
+                self._base.connexion.execute(
+                    f"INSERT INTO {_table} (personne_id, valeur) "
+                    "VALUES (?, ?)",
+                    (_personne_id, _valeur),
+                )
 
     def obtenir(self, _identifiant: int) -> Personne | None:
         """Retourne la personne avec ses coordonnées, ou None si inconnue."""
         _ligne = self._base.connexion.execute(
-            "SELECT p.id, p.nom, p.telephone, p.email, "
-            "p.date_passage_client, sc.nom AS statut "
+            "SELECT p.id, p.nom, p.date_passage_client, "
+            "sc.nom AS statut "
             "FROM personne p "
             "LEFT JOIN statut_contact sc ON sc.id = p.statut_contact_id "
             "WHERE p.id = ?",
@@ -721,64 +860,69 @@ class PersonneRepository:
         ).fetchone()
         if not _ligne:
             return None
+        _coordonnees = self._lister_coordonnees(_identifiant)
         return Personne(
             id=_ligne["id"],
             nom=_ligne["nom"],
-            telephone=_ligne["telephone"],
-            email=_ligne["email"],
+            telephones=_coordonnees["personne_telephone"],
+            emails=_coordonnees["personne_email"],
+            instagram=_coordonnees["personne_instagram"],
             statut=_ligne["statut"],
             date_passage_client=_ligne["date_passage_client"],
         )
 
     def definir_coordonnees(
-        self, _identifiant: int, _telephone: str | None, _email: str | None
+        self,
+        _identifiant: int,
+        _telephones: tuple[str, ...] = (),
+        _emails: tuple[str, ...] = (),
+        _instagram: tuple[str, ...] = (),
     ) -> None:
-        """Met à jour explicitement les coordonnées d'une personne.
+        """Remplace les coordonnées d'une personne par les listes saisies.
 
-        :raises TelephoneUtiliseError: si le téléphone est déjà porté par
-            une autre personne que celle visée.
+        La règle « au moins une coordonnée » s'applique : le remplacement
+        par trois listes vides est refusé (us-175). Les coordonnées de la
+        personne visée sont exclues du contrôle d'unicité (conserver sa
+        propre valeur reste valide), et le remplacement est transactionnel.
+
+        :raises CoordonneeObligatoireError: si aucune coordonnée n'est
+            fournie : une personne ne peut jamais se retrouver sans
+            aucune coordonnée (us-175).
+        :raises CoordonneeUtiliseError: si une coordonnée est déjà portée
+            par une autre personne que celle visée.
+        :raises ValueError: si une valeur figure deux fois dans la même
+            liste.
         """
-        _tel = _telephone.strip() if _telephone else ""
-        if _tel:
-            _ligne = self._base.connexion.execute(
-                "SELECT id, nom FROM personne "
-                "WHERE telephone = ? AND telephone != '' AND id != ?",
-                (_tel, _identifiant),
-            ).fetchone()
-            if _ligne:
-                raise TelephoneUtiliseError(_tel, _ligne["nom"])
-        self._base.connexion.execute(
-            "UPDATE personne SET telephone = ?, email = ? WHERE id = ?",
-            (_tel or None, _email or None, _identifiant),
+        _propres = self._coordonnees_propres(
+            _telephones, _emails, _instagram, _personne_id=_identifiant
         )
+        if not any(_propres[_table] for _table in TABLES_COORDONNEES):
+            raise CoordonneeObligatoireError()
+        self._ecrire_coordonnees(_identifiant, _propres)
 
-    def telephone_utilise(self, _telephone: str) -> bool:
-        """Retourne True si un téléphone non vide est déjà porté."""
-        _tel = _telephone.strip()
-        if not _tel:
-            return False
-        _ligne = self._base.connexion.execute(
-            "SELECT 1 FROM personne WHERE telephone = ? AND telephone != ''",
-            (_tel,),
-        ).fetchone()
-        return _ligne is not None
+    def coordonnee_utilisee(self, _type: str, _valeur: str) -> bool:
+        """Retourne True si une coordonnée non vide est déjà portée.
 
-    def telephone_utilise_par_autre(
-        self, _telephone: str, _personne_id: int
-    ) -> str | None:
-        """Retourne le nom de l'autre porteur du téléphone, sinon None.
-
-        Le contrôle d'unicité partielle (D2) exclut la personne visée
-        : son propre téléphone reste valide. Utilisé par la mise à
-        jour des coordonnées d'une personne existante (94).
+        :param _type: un élément de :data:`TABLES_COORDONNEES`.
         """
-        _tel = _telephone.strip()
-        if not _tel:
+        return self.porteur_coordonnee(_type, _valeur) is not None
+
+    def coordonnee_utilisee_par_autre(
+        self, _type: str, _valeur: str, _personne_id: int
+    ) -> str | None:
+        """Nom de l'autre porteur de la coordonnée, sinon None.
+
+        Le contrôle d'unicité (us-175) exclut la personne visée : sa
+        propre coordonnée reste valide. Utilisé par la validation des
+        formulaires avant enregistrement.
+
+        :param _type: un élément de :data:`TABLES_COORDONNEES`.
+        """
+        _porteur = self.porteur_coordonnee(_type, _valeur)
+        if _porteur is None or _porteur == _personne_id:
             return None
         _ligne = self._base.connexion.execute(
-            "SELECT nom FROM personne "
-            "WHERE telephone = ? AND telephone != '' AND id != ?",
-            (_tel, _personne_id),
+            "SELECT nom FROM personne WHERE id = ?", (_porteur,)
         ).fetchone()
         return str(_ligne["nom"]) if _ligne else None
 
@@ -847,27 +991,31 @@ class PersonneRepository:
         """Retourne les personnes actives avec leurs coordonnées (94, 98).
 
         Sert à la remontée automatique des informations dans le
-        formulaire « + Dossier » : nom, téléphone, email et statut
-        stocké de chaque personne active.
+        formulaire « + Dossier » : nom, listes de coordonnées (us-175)
+        et statut stocké de chaque personne active.
         """
         _curseur = self._base.connexion.execute(
-            "SELECT p.id, p.nom, p.telephone, p.email, "
-            "p.date_passage_client, sc.nom AS statut "
+            "SELECT p.id, p.nom, p.date_passage_client, "
+            "sc.nom AS statut "
             "FROM personne p "
             "LEFT JOIN statut_contact sc ON sc.id = p.statut_contact_id "
             "WHERE p.actif = 1 ORDER BY p.nom"
         )
-        return [
-            Personne(
-                id=_ligne["id"],
-                nom=_ligne["nom"],
-                telephone=_ligne["telephone"],
-                email=_ligne["email"],
-                statut=_ligne["statut"],
-                date_passage_client=_ligne["date_passage_client"],
+        _personnes: list[Personne] = []
+        for _ligne in _curseur.fetchall():
+            _coordonnees = self._lister_coordonnees(_ligne["id"])
+            _personnes.append(
+                Personne(
+                    id=_ligne["id"],
+                    nom=_ligne["nom"],
+                    telephones=_coordonnees["personne_telephone"],
+                    emails=_coordonnees["personne_email"],
+                    instagram=_coordonnees["personne_instagram"],
+                    statut=_ligne["statut"],
+                    date_passage_client=_ligne["date_passage_client"],
+                )
             )
-            for _ligne in _curseur.fetchall()
-        ]
+        return _personnes
 
     def definir_statut(self, _identifiant: int, _statut: str | None) -> bool:
         """Pose le statut stocké de la personne (98).
@@ -1108,16 +1256,22 @@ class DossierRepository:
         for _ligne in _curseur.fetchall():
             _dossier = self._vers_dossier(_ligne)
             _personne = self._base.connexion.execute(
-                "SELECT nom, telephone, email FROM personne WHERE id = ?",
+                "SELECT nom FROM personne WHERE id = ?",
                 (_dossier.personne_id,),
             ).fetchone()
             _derniere = self.date_dernier_evenement(_dossier.id)
+            # Coordonnées portées par la personne (us-175) : toutes les
+            # valeurs de chaque type, jointes pour le filtrage texte.
+            _coordonnees = PersonneRepository(
+                self._base
+            )._lister_coordonnees(_dossier.personne_id)
             _cartes.append({
                 "id": _dossier.id,
                 "personne": _personne["nom"] if _personne else "?",
                 "telephone":
-                    _personne["telephone"] if _personne else None,
-                "email": _personne["email"] if _personne else None,
+                    " ".join(_coordonnees["personne_telephone"]),
+                "email":
+                    " ".join(_coordonnees["personne_email"]),
                 "statut": self.statut_personne(_dossier.personne_id),
                 "statut_role": self.statut_obligatoire_personne(
                     _dossier.personne_id
