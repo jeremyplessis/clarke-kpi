@@ -1,0 +1,27 @@
+{# Listes de coordonnées d'une personne (us-175).
+
+   Chaque type (téléphone, email, Instagram) est une liste de zones de
+   saisie dynamiques : une seule zone vide à l'ouverture pour une
+   personne nouvelle, bouton « + » à droite du libellé pour ajouter une
+   ligne, icône 🗑️ à gauche de chaque ligne pour la supprimer. Les
+   lignes portent la clé POST « <type>[] », lue par _lire_coordonnees. #}
+{% macro liste_coordonnees(_type, _libelle, _type_champ, _valeurs, _erreur) %}
+<div class="coordonnees{% if _erreur %} champ-erreur{% endif %}" data-type="{{ _type }}">
+  <div class="coordonnees-entete">
+    <label>{{ _libelle }}</label>
+    <button type="button" class="bouton-ajout" data-type="{{ _type }}"
+            aria-label="Ajouter {{ _libelle|lower }}">+</button>
+  </div>
+  <div class="coordonnees-lignes">
+    {% for _valeur in _valeurs %}
+    <div class="coordonnees-ligne">
+      <button type="button" class="bouton-suppression"
+              aria-label="Supprimer cette ligne">🗑️</button>
+      <input type="{{ _type_champ }}" name="{{ _type }}[]"
+             value="{{ _valeur }}" autocomplete="off">
+    </div>
+    {% endfor %}
+  </div>
+  {% if _erreur %}<p class="message-erreur">{{ _erreur }}</p>{% endif %}
+</div>
+{% endmacro %}

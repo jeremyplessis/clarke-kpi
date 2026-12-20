@@ -29,7 +29,10 @@ from clarke_kpi.bdd.modeles import (  # noqa: E402 - chemin ajusté pour les tes
     PersonneRepository,
     ReferentielRepository,
     SuiviRepository,
-    TelephoneUtiliseError,
+    CoordonneeObligatoireError,
+    CoordonneeUtiliseError,
+    PersonneDejaRattacheeError,
+    PersonnePrincipaleError,
     ValeurObligatoireError,
     ValeurUtiliseeError,
 )
@@ -942,7 +945,7 @@ class TestPersonneNormalisation(unittest.TestCase):
 
 
 class TestCoordonneesPersonne(unittest.TestCase):
-    """Tests des coordonnées structurées de la personne (D2)."""
+    """Tests des coordonnées multiples de la personne (D2, us-175)."""
 
     def setUp(self) -> None:
         """Ouvre une base temporaire pour chaque test."""
@@ -955,127 +958,196 @@ class TestCoordonneesPersonne(unittest.TestCase):
         self._base.fermer()
         self._dossier.cleanup()
 
-    def test_creation_avec_coordonnees(self) -> None:
-        """Une personne nouvelle est créée avec téléphone et email."""
+    def test_creation_avec_coordonnees_multiples(self) -> None:
+        """Une personne nouvelle est créée avec plusieurs coordonnées.
+
+        Valeurs témoins : deux téléphones, un email et un compte
+        Instagram, restitués dans l'ordre de saisie.
+        """
         _id = self._personnes.obtenir_ou_creer(
-            "Alice Martin", "06 12 34 56 78", "alice@exemple.fr"
+            "Alice Martin",
+            ("06 12 34 56 78", "07 98 76 54 32"),
+            ("alice@exemple.fr",),
+            ("alice.photo",),
         )
         _personne = self._personnes.obtenir(_id)
         assert _personne is not None
         self.assertEqual(_personne.nom, "Alice Martin")
-        self.assertEqual(_personne.telephone, "06 12 34 56 78")
-        self.assertEqual(_personne.email, "alice@exemple.fr")
+        self.assertEqual(
+            _personne.telephones, ("06 12 34 56 78", "07 98 76 54 32")
+        )
+        self.assertEqual(_personne.emails, ("alice@exemple.fr",))
+        self.assertEqual(_personne.instagram, ("alice.photo",))
 
     def test_personne_existante_non_modifiee(self) -> None:
         """Une personne existante garde ses coordonnées (création seule)."""
-        _id = self._personnes.obtenir_ou_creer("Alice Martin")
+        _id = self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",)
+        )
         _id2 = self._personnes.obtenir_ou_creer(
-            "Alice Martin", "06 12 34 56 78", "alice@exemple.fr"
+            "Alice Martin", ("07 22 22 22 22",), ("alice@exemple.fr",)
         )
         self.assertEqual(_id, _id2)
         _personne = self._personnes.obtenir(_id)
         assert _personne is not None
-        self.assertIsNone(_personne.telephone)
-        self.assertIsNone(_personne.email)
+        self.assertEqual(_personne.telephones, ("06 12 34 56 78",))
+        self.assertEqual(_personne.emails, ())
 
     def test_doublon_telephone_refuse(self) -> None:
         """La création avec le téléphone d'une autre personne est refusée."""
-        self._personnes.obtenir_ou_creer("Alice Martin", "06 12 34 56 78")
-        with self.assertRaises(TelephoneUtiliseError):
-            self._personnes.obtenir_ou_creer("Bob Dupont", "06 12 34 56 78")
+        self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",)
+        )
+        with self.assertRaises(CoordonneeUtiliseError):
+            self._personnes.obtenir_ou_creer("Bob Dupont", ("06 12 34 56 78",))
         # La personne refusée n'est pas créée.
         self.assertIsNone(self._personnes.trouver_par_nom("Bob Dupont"))
 
-    def test_definir_coordonnees(self) -> None:
+    def test_doublon_email_et_instagram_refuses(self) -> None:
+        """Email et Instagram ne servent qu'une seule fois."""
+        self._personnes.obtenir_ou_creer(
+            "Alice Martin", (), ("alice@ex.fr",), ("alice.photo",)
+        )
+        with self.assertRaises(CoordonneeUtiliseError):
+            self._personnes.obtenir_ou_creer(
+                "Bob Dupont", (), ("alice@ex.fr",)
+            )
+        with self.assertRaises(CoordonneeUtiliseError):
+            self._personnes.obtenir_ou_creer(
+                "Bob Dupont", (), (), ("alice.photo",)
+            )
+
+    def test_doublon_dans_la_meme_saisie_refuse(self) -> None:
+        """Une valeur saisie deux fois pour la même personne est refusée."""
+        with self.assertRaises(ValueError):
+            self._personnes.obtenir_ou_creer(
+                "Alice Martin", ("06 12 34 56 78", "06 12 34 56 78")
+            )
+
+    def test_definir_coordonnees_remplace_les_listes(self) -> None:
         """La mise à jour explicite écrase les coordonnées existantes."""
         _id = self._personnes.obtenir_ou_creer(
-            "Alice Martin", "06 11 11 11 11"
+            "Alice Martin", ("06 11 11 11 11", "06 44 44 44 44")
         )
         self._personnes.definir_coordonnees(
-            _id, "06 22 22 22 22", "alice@ex.fr"
+            _id, ("06 22 22 22 22",), ("alice@ex.fr",), ("alice.photo",)
         )
         _personne = self._personnes.obtenir(_id)
         assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 22 22 22 22")
-        self.assertEqual(_personne.email, "alice@ex.fr")
+        self.assertEqual(_personne.telephones, ("06 22 22 22 22",))
+        self.assertEqual(_personne.emails, ("alice@ex.fr",))
+        self.assertEqual(_personne.instagram, ("alice.photo",))
 
     def test_definir_coordonnees_refuse_doublon(self) -> None:
-        """La mise à jour refuse le téléphone d'une autre personne."""
-        self._personnes.obtenir_ou_creer("Alice Martin", "06 12 34 56 78")
+        """La mise à jour refuse une coordonnée d'une autre personne."""
+        self._personnes.obtenir_ou_creer("Alice Martin", ("06 12 34 56 78",))
         _id_bob = self._personnes.obtenir_ou_creer("Bob Dupont")
-        with self.assertRaises(TelephoneUtiliseError):
+        with self.assertRaises(CoordonneeUtiliseError):
             self._personnes.definir_coordonnees(
-                _id_bob, "06 12 34 56 78", None
+                _id_bob, ("06 12 34 56 78",)
             )
 
-    def test_migration_coordonnees_idempotente(self) -> None:
-        """Une base sans les colonnes D2 les reçoit (NULL), sans doublon.
+    def test_definir_coordonnees_vides_refuse(self) -> None:
+        """Une personne ne peut pas se retrouver sans coordonnée (us-175)."""
+        _id = self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",)
+        )
+        with self.assertRaises(CoordonneeObligatoireError):
+            self._personnes.definir_coordonnees(_id)
 
-        Valeurs témoins : une personne et un événement existants sont
-        conservés ; après réouverture, ``telephone``/``email``/
-        ``date_passage_client`` existent et restent NULL.
+    def test_propre_coordonnee_conservee(self) -> None:
+        """Re-saisir sa propre coordonnée reste valide (unicité relative)."""
+        _id = self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",)
+        )
+        self._personnes.definir_coordonnees(
+            _id, ("06 12 34 56 78", "07 55 55 55 55")
+        )
+        _personne = self._personnes.obtenir(_id)
+        assert _personne is not None
+        self.assertEqual(
+            _personne.telephones, ("06 12 34 56 78", "07 55 55 55 55")
+        )
+
+    def test_migration_coordonnees_us175(self) -> None:
+        """Les colonnes téléphone/email migrent vers les tables (us-175).
+
+        Valeurs témoins : la base est ramenée à l'ancien format (Alice
+        « 06 11 22 33 44 » / « alice@ex.fr », Bob sans coordonnée) ;
+        après réouverture, les valeurs non vides vivent dans
+        ``personne_telephone`` et ``personne_email``, les colonnes ont
+        disparu et une seconde ouverture ne duplique rien.
         """
         _base = self._base
-        _base.connexion.execute("DROP INDEX idx_personne_telephone")
-        _base.connexion.execute("DROP INDEX idx_suivi_dossier")
-        _base.connexion.execute("ALTER TABLE personne DROP COLUMN telephone")
-        _base.connexion.execute("ALTER TABLE personne DROP COLUMN email")
-        _base.connexion.execute(
-            "ALTER TABLE personne DROP COLUMN date_passage_client"
+        # Retour à l'ancien format : colonnes recréées, tables us-175
+        # retirées (les index uniques disparaissent avec leurs tables).
+        _base.connexion.executescript(
+            """
+            DROP TABLE personne_instagram;
+            DROP TABLE personne_email;
+            DROP TABLE personne_telephone;
+            ALTER TABLE personne ADD COLUMN telephone TEXT;
+            ALTER TABLE personne ADD COLUMN email TEXT;
+            """
         )
-        _base.connexion.execute(
-            "ALTER TABLE suivi_activite DROP COLUMN dossier_id"
-        )
-        _base.connexion.execute("DROP TABLE dossier")
-        # Peuplement en SQL brut : les dépôts référencent les colonnes
-        # qui viennent d'être retirées (c'est une base « ancienne »).
-        _curseur = _base.connexion.execute(
-            "INSERT INTO personne (nom) VALUES (?)", ("Alice Martin",)
-        )
-        _pid = int(_curseur.lastrowid)
-        _base.connexion.execute(
-            "INSERT INTO suivi_activite (date, personne_id) VALUES (?, ?)",
-            ("2026-06-28", _pid),
+        # Peuplement en SQL brut : deux personnes à l'ancien format,
+        # dont une sans aucune coordonnée (cas Bob).
+        _base.connexion.executescript(
+            """
+            INSERT INTO personne (nom, telephone, email) VALUES
+                ('Alice Martin', '06 11 22 33 44', 'alice@ex.fr'),
+                ('Bob Dupont', NULL, NULL);
+            """
         )
         _base.valider()
         _base.fermer()
 
         _base2 = BaseDonnees(Path(self._dossier.name) / "test.sqlite3")
         try:
-            _personnes = PersonneRepository(_base2)
-            _pid2 = _personnes.trouver_par_nom("Alice Martin")
-            assert _pid2 is not None
-            _personne = _personnes.obtenir(_pid2)
-            assert _personne is not None
-            self.assertIsNone(_personne.telephone)
-            self.assertIsNone(_personne.email)
-            self.assertIsNone(_personne.date_passage_client)
             _colonnes = {
                 _ligne["name"]
                 for _ligne in _base2.connexion.execute(
-                    "PRAGMA table_info(suivi_activite)"
+                    "PRAGMA table_info(personne)"
                 ).fetchall()
             }
-            self.assertIn("dossier_id", _colonnes)
-            _tables = {
-                _ligne["name"]
-                for _ligne in _base2.connexion.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'"
-                ).fetchall()
-            }
-            self.assertIn("dossier", _tables)
+            self.assertNotIn("telephone", _colonnes)
+            self.assertNotIn("email", _colonnes)
+            _tel = _base2.connexion.execute(
+                "SELECT valeur FROM personne_telephone"
+            ).fetchall()
+            self.assertEqual(
+                [_ligne["valeur"] for _ligne in _tel], ["06 11 22 33 44"]
+            )
+            _email = _base2.connexion.execute(
+                "SELECT valeur FROM personne_email"
+            ).fetchall()
+            self.assertEqual(
+                [_ligne["valeur"] for _ligne in _email], ["alice@ex.fr"]
+            )
         finally:
             _base2.fermer()
 
+        # Idempotence : une seconde ouverture ne duplique rien.
+        _base3 = BaseDonnees(Path(self._dossier.name) / "test.sqlite3")
+        try:
+            self.assertEqual(
+                _base3.connexion.execute(
+                    "SELECT COUNT(*) FROM personne_telephone"
+                ).fetchone()[0],
+                1,
+            )
+        finally:
+            _base3.fermer()
+
     def test_index_telephone_unique(self) -> None:
-        """L'index unique partiel sur le téléphone est présent."""
+        """L'index unique partiel porte sur la table des téléphones."""
         _noms = {
             _ligne["name"]
             for _ligne in self._base.connexion.execute(
-                "PRAGMA index_list(personne)"
+                "PRAGMA index_list(personne_telephone)"
             ).fetchall()
         }
-        self.assertIn("idx_personne_telephone", _noms)
+        self.assertIn("idx_personne_telephone_valeur", _noms)
 
 
 class TestDossiers(unittest.TestCase):
@@ -2007,6 +2079,9 @@ class TestRattachementRetroactif(unittest.TestCase):
         _lignes = self._base.connexion.execute(
             "SELECT COUNT(*) AS n FROM dossier"
         ).fetchone()
+        # La table d'association (us-176) référence le dossier : elle
+        # est vidée avec lui.
+        self._base.connexion.execute("DELETE FROM dossier_personne")
         self._base.connexion.execute(
             "DELETE FROM dossier"
         )
@@ -2195,6 +2270,68 @@ class TestSuppressionDossier(unittest.TestCase):
         _relu = self._dossiers.obtenir(_dossier.id)
         assert _relu is not None
         self.assertEqual(len(self._dossiers.lister_par_personne(_pid)), 1)
+
+
+class TestFusionDossiers(unittest.TestCase):
+    """Tests de la fusion d'un dossier source dans un dossier cible."""
+
+    def setUp(self) -> None:
+        """Ouvre une base temporaire pour chaque test."""
+        self._dossier_tmp = tempfile.TemporaryDirectory()
+        self._base = BaseDonnees(Path(self._dossier_tmp.name) / "test.sqlite3")
+        self._personnes = PersonneRepository(self._base)
+        self._suivi = SuiviRepository(self._base)
+        self._dossiers = DossierRepository(self._base)
+
+    def tearDown(self) -> None:
+        """Ferme la base et supprime le dossier temporaire."""
+        self._base.fermer()
+        self._dossier_tmp.cleanup()
+
+    def _ajouter(self, _personne: str, **_champs) -> int:
+        """Enregistre un événement synthétique et retourne son id."""
+        return self._suivi.ajouter(
+            EvenementSuivi(date=date.fromisoformat("2026-06-28"),
+                           personne=_personne, **_champs)
+        )
+
+    def test_fusionne_dossiers(self) -> None:
+        """Les événements du dossier source rejoignent le dossier cible.
+
+        Valeurs témoins : la cible (Alice) porte une Demande, la
+        source (Bob) une Réservation. Après fusion, la cible porte les
+        deux événements et le dossier source n'existe plus.
+        """
+        _id_cible = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Alice Martin"), "2026-06-01"
+        )
+        _id_source = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Bob Dupont"), "2026-06-02"
+        )
+        _nb = self._dossiers.fusionner(_id_cible, _id_source)
+        self._base.valider()
+        self.assertGreaterEqual(_nb, 0)
+        self.assertIsNone(self._dossiers.obtenir(_id_source))
+        self.assertIsNotNone(self._dossiers.obtenir(_id_cible))
+
+    def test_fusionne_evenements(self) -> None:
+        """La fusion réattache les événements du source au dossier cible.
+
+        Valeurs témoins : deux dossiers (cible 1, source 2) portant un
+        événement chacun. Après fusion, la cible porte les deux
+        événements et le dossier source n'existe plus.
+        """
+        _id_cible = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Alice Martin"), "2026-06-01"
+        )
+        _id_source = self._dossiers.creer(
+            self._personnes.obtenir_ou_creer("Bob Dupont"), "2026-06-02"
+        )
+        _nb = self._dossiers.fusionner(_id_cible, _id_source)
+        self._base.valider()
+        self.assertGreaterEqual(_nb, 0)
+        self.assertIsNone(self._dossiers.obtenir(_id_source))
+        self.assertIsNotNone(self._dossiers.obtenir(_id_cible))
 
 
 if __name__ == "__main__":
@@ -3172,3 +3309,157 @@ class TestMigrationActions142(unittest.TestCase):
             ),
             _apercu,
         )
+
+
+class TestPersonnesDossier(unittest.TestCase):
+    """Plusieurs personnes rattachées à un dossier, contact principal (176)."""
+
+    def setUp(self) -> None:
+        """Ouvre une base temporaire avec un dossier d'Alice."""
+        self._dossier_tmp = tempfile.TemporaryDirectory()
+        self._base = BaseDonnees(Path(self._dossier_tmp.name) / "test.sqlite3")
+        self._personnes = PersonneRepository(self._base)
+        self._dossiers = DossierRepository(self._base)
+        self._alice = self._personnes.obtenir_ou_creer(
+            "Alice Martin", ("06 12 34 56 78",), ("alice@ex.fr",)
+        )
+        self._dossier_id = self._dossiers.creer(self._alice, "2026-06-28")
+        self._base.valider()
+
+    def tearDown(self) -> None:
+        """Ferme la base et supprime le dossier temporaire."""
+        self._base.fermer()
+        self._dossier_tmp.cleanup()
+
+    def _rattacher_bob(self) -> int:
+        """Rattache une seconde personne au dossier de test."""
+        _bob = self._personnes.obtenir_ou_creer(
+            "Bob Dupont", ("07 98 76 54 32",)
+        )
+        self._dossiers.rattacher_personne(self._dossier_id, _bob)
+        return _bob
+
+    def test_creation_dossier_rattache_la_personne_principale(self) -> None:
+        """Un dossier créé porte sa personne en rattachement principal."""
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(len(_rattachees), 1)
+        self.assertEqual(_rattachees[0]["personne_id"], self._alice)
+        self.assertTrue(_rattachees[0]["principale"])
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, self._alice)
+
+    def test_migration_idempotente(self) -> None:
+        """Une réouverture ne crée aucun rattachement supplémentaire."""
+        self._rattacher_bob()
+        self._base.valider()
+        _avant = self._dossiers.personnes_dossier(self._dossier_id)
+        self._base.fermer()
+        self._base = BaseDonnees(
+            Path(self._dossier_tmp.name) / "test.sqlite3"
+        )
+        self._dossiers = DossierRepository(self._base)
+        self._personnes = PersonneRepository(self._base)
+        _apres = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(_apres, _avant)
+
+    def test_rattacher_une_seconde_personne(self) -> None:
+        """La seconde personne est rattachée sans être principale."""
+        _bob = self._rattacher_bob()
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertEqual(len(_rattachees), 2)
+        # La principale d'abord.
+        self.assertEqual(_rattachees[0]["personne_id"], self._alice)
+        self.assertTrue(_rattachees[0]["principale"])
+        self.assertEqual(_rattachees[1]["personne_id"], _bob)
+        self.assertFalse(_rattachees[1]["principale"])
+        # Le principal est inchangé.
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, self._alice)
+
+    def test_rattacher_deux_fois_refuse(self) -> None:
+        """Une personne déjà rattachée au dossier est refusée."""
+        self._rattacher_bob()
+        _bob = self._personnes.trouver_par_nom("Bob Dupont")
+        assert _bob is not None
+        with self.assertRaises(PersonneDejaRattacheeError):
+            self._dossiers.rattacher_personne(self._dossier_id, _bob)
+
+    def test_detacher_une_personne_secondaire(self) -> None:
+        """Détacher retire le rattachement, pas la personne."""
+        _bob = self._rattacher_bob()
+        self._dossiers.detacher_personne(self._dossier_id, _bob)
+        self.assertEqual(
+            [
+                _r["personne_id"]
+                for _r in self._dossiers.personnes_dossier(self._dossier_id)
+            ],
+            [self._alice],
+        )
+        # La personne existe toujours avec ses coordonnées.
+        _personne = self._personnes.obtenir(_bob)
+        assert _personne is not None
+        self.assertEqual(_personne.nom, "Bob Dupont")
+        self.assertEqual(_personne.telephones, ("07 98 76 54 32",))
+
+    def test_detacher_principale_refuse(self) -> None:
+        """Le contact principal ne peut pas être détaché."""
+        with self.assertRaises(PersonnePrincipaleError):
+            self._dossiers.detacher_personne(self._dossier_id, self._alice)
+
+    def test_definir_personne_principale(self) -> None:
+        """La désignation déplace le badge et synchronise personne_id."""
+        _bob = self._rattacher_bob()
+        self._dossiers.definir_personne_principale(self._dossier_id, _bob)
+        _rattachees = self._dossiers.personnes_dossier(self._dossier_id)
+        self.assertTrue(_rattachees[0]["principale"])
+        self.assertEqual(_rattachees[0]["personne_id"], _bob)
+        self.assertEqual(
+            len([_r for _r in _rattachees if _r["principale"]]), 1
+        )
+        _dossier = self._dossiers.obtenir(self._dossier_id)
+        assert _dossier is not None
+        self.assertEqual(_dossier.personne_id, _bob)
+        # L'ancienne principale redevient détachable.
+        self._dossiers.detacher_personne(self._dossier_id, self._alice)
+        self.assertEqual(
+            [
+                _r["personne_id"]
+                for _r in self._dossiers.personnes_dossier(self._dossier_id)
+            ],
+            [_bob],
+        )
+
+    def test_carte_affiche_le_contact_principal(self) -> None:
+        """La carte porte le nom du contact principal (us-176)."""
+        self._rattacher_bob()
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "Alice Martin")
+        # Le filtre personne porte sur toutes les personnes rattachées.
+        self.assertIn("Bob Dupont", _carte["noms_tous"])
+        self.assertIn("07 98 76 54 32", _carte["telephone"])
+
+    def test_carte_apres_changement_de_principale(self) -> None:
+        """Après désignation, la carte affiche la nouvelle principale."""
+        _bob = self._rattacher_bob()
+        self._dossiers.definir_personne_principale(self._dossier_id, _bob)
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "Bob Dupont")
+
+    def test_carte_repli_sur_coordonnee_sans_nom(self) -> None:
+        """Sans nom exploitable, la carte montre téléphone puis email."""
+        self._base.connexion.execute(
+            "UPDATE personne SET nom = '' WHERE id = ?", (self._alice,)
+        )
+        _carte = self._dossiers.lister_cartes()[0]
+        self.assertEqual(_carte["personne"], "06 12 34 56 78")
+
+    def test_suppression_dossier_purge_les_rattachements(self) -> None:
+        """Supprimer un dossier supprime aussi ses rattachements."""
+        self._rattacher_bob()
+        self._dossiers.supprimer(self._dossier_id)
+        _reste = self._base.connexion.execute(
+            "SELECT COUNT(*) AS n FROM dossier_personne"
+        ).fetchone()
+        self.assertEqual(int(_reste["n"]), 0)

@@ -35,36 +35,18 @@
   </div>
   {% endif %}
 
+  {# Depuis us-176, la modification du dossier ne porte que sur la
+     prestation : les personnes du dossier se gèrent depuis l'écran du
+     dossier (ajout, modification, détachement, contact principal). #}
   <form method="post" action="/dossier/{{ identifiant }}/modifier" novalidate>
 
     <fieldset>
-      <legend>Personne</legend>
+      <legend>Personnes du dossier</legend>
       <p class="aide">
-        Le nom est figé : le dossier ne peut pas être réaffecté à une autre
-        personne. Le statut ne peut pas faire revenir une cliente en
-        « prospect ».
+        Dossier de <strong>{{ personne.nom if personne else "?" }}</strong>.
+        Les personnes rattachées se modifient depuis l'écran du dossier,
+        en cliquant sur leur ligne dans « Personnes du dossier ».
       </p>
-      <div class="grille">
-        <div>
-          <label for="personne">Nom</label>
-          <input type="text" id="personne" value="{{ personne.nom }}"
-                 disabled autocomplete="off">
-        </div>
-        <div class="{% if erreurs is defined and erreurs.get('telephone') %}champ-erreur{% endif %}">
-          <label for="telephone">Téléphone</label>
-          <input type="tel" id="telephone" name="telephone"
-                 value="{{ valeurs.telephone }}" autocomplete="off">
-          {% if erreurs is defined and erreurs.get('telephone') %}
-          <p class="message-erreur">{{ erreurs.telephone }}</p>
-          {% endif %}
-        </div>
-        <div>
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email"
-                 value="{{ valeurs.email }}" autocomplete="off">
-        </div>
-        {{ champ_select('statut_contact', 'Statut', referentiels.statut_contact, valeurs.statut_contact, defauts.statut_contact) }}
-      </div>
     </fieldset>
 
     <fieldset>

@@ -33,6 +33,20 @@
          href="/dossier/{{ dossier.id }}/supprimer?retour=dossier"
          aria-label="Supprimer le dossier de {{ personne.nom }}"
          title="Supprimer le dossier de {{ personne.nom }}">🗑️</a>
+      <a class="fusionner-dossier"
+         href="/dossier/{{ dossier.id }}/fusionner"
+         aria-label="Fusionner ce dossier avec un autre"
+         title="Fusionner ce dossier avec un autre">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="18" r="3"></circle>
+          <circle cx="6" cy="6" r="3"></circle>
+          <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+          <line x1="6" y1="9" x2="6" y2="21"></line>
+        </svg>
+        Fusionner</a>
     </p>
     <p>
       {{ carte.prestation if carte and carte.prestation else "prestation inconnue" }}
@@ -49,8 +63,9 @@
       {% endif %}
     </p>
     <p class="aide">
-      {% if personne.telephone %}📞 {{ personne.telephone }}{% endif %}
-      {% if personne.email %} — ✉️ {{ personne.email }}{% endif %}
+      {% for _tel in personne.telephones %}📞 {{ _tel }} {% endfor %}
+      {% for _email in personne.emails %}✉️ {{ _email }} {% endfor %}
+      {% for _insta in personne.instagram %}📷 {{ _insta }}{% endfor %}
     </p>
     <div class="actions">
       <a class="primaire" href="{{ url_ajouter_evenement }}">Ajouter un événement</a>
@@ -66,6 +81,53 @@
       </span>
       {% endif %}
     </div>
+  </div>
+
+  <h3 class="section">Personnes du dossier</h3>
+  <div class="entete-formulaire">
+    <a class="discret" href="/dossier/{{ dossier.id }}/personne/ajouter">
+      Ajouter une personne</a>
+  </div>
+  <div class="defilement">
+    <table class="personnes-dossier">
+      <thead>
+        <tr>
+          <th scope="col"><span class="visuellement-cache">Actions</span></th>
+          <th scope="col"><span class="visuellement-cache">Personne</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for _rattachee in personnes_dossier %}
+        <tr class="ligne-cliquable"
+            tabindex="0"
+            role="link"
+            data-url-modification="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/modifier"
+            aria-label="Modifier la personne {{ _rattachee.nom }}">
+          <td class="actions-ligne">
+            {% if not _rattachee.principale %}
+            <a class="supprimer-evenement"
+               href="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/detacher"
+               aria-label="Détacher {{ _rattachee.nom }} du dossier"
+               title="Détacher {{ _rattachee.nom }} du dossier">🗑️</a>
+            <form method="post"
+                  action="/dossier/{{ dossier.id }}/personne/{{ _rattachee.personne_id }}/principale"
+                  class="en-ligne">
+              <button type="submit" class="bouton-principale"
+                      aria-label="Définir {{ _rattachee.nom }} comme contact principal"
+                      title="Définir {{ _rattachee.nom }} comme contact principal">⭐</button>
+            </form>
+            {% endif %}
+          </td>
+          <td>
+            {{ _rattachee.nom }}
+            {% if _rattachee.principale %}
+            <span class="badge badge-principale">contact principal</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 
   <h3 class="section">Événements du dossier</h3>

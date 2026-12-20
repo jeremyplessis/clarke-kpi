@@ -1479,6 +1479,7 @@ class TestGestionListes(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances — Portrait",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -1709,6 +1710,7 @@ class TestGestionListes(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances — Portrait",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -2920,14 +2922,14 @@ class TestContactsDossiersWeb(unittest.TestCase):
             data={
                 "date": "2026-06-28",
                 "dossier": str(_dossier_id),
-                "telephone": "06 12 34 56 78",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 12 34 56 78"],
+                "email[]": ["alice@exemple.fr"],
             },
         )
         _personne = self._lire_personne("Alice Martin")
         assert _personne is not None
-        self.assertIsNone(_personne.telephone)
-        self.assertIsNone(_personne.email)
+        self.assertEqual(_personne.telephones, ())
+        self.assertEqual(_personne.emails, ())
 
     def test_contexte_dossier_en_champ_cache(self) -> None:
         """Depuis l'écran d'un dossier, le contexte voyage en champ caché.
@@ -3215,6 +3217,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3250,8 +3253,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage — Famille",
                 "date": "2025-01-14",
@@ -3269,7 +3272,7 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
             self.assertEqual(SuiviRepository(_base).compter(), 1)
         finally:
             _base.fermer()
@@ -3286,7 +3289,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3298,7 +3301,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "alice martin",
-                "telephone": "06 99 99 99 99",
+                "telephone[]": ["06 99 99 99 99"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -3311,7 +3314,7 @@ class TestBoutonDossier(unittest.TestCase):
                 PersonneRepository(_base).lister(), ["Alice Martin"]
             )
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 99 99 99 99")
+            self.assertEqual(_personne.telephones, ("06 99 99 99 99",))
             self.assertEqual(SuiviRepository(_base).compter(), 2)
         finally:
             _base.fermer()
@@ -3342,6 +3345,7 @@ class TestBoutonDossier(unittest.TestCase):
         _reponse = self._client.post(
             "/dossier",
             data={"personne": "Alice Martin", "prestation": "",
+                  "telephone[]": ["06 11 11 11 11"],
                   "date": "2025-01-14"},
             follow_redirects=False,
         )
@@ -3361,14 +3365,14 @@ class TestBoutonDossier(unittest.TestCase):
         self._client.post(
             "/dossier",
             data={"personne": "Alice Martin",
-                  "telephone": "06 11 11 11 11",
+                  "telephone[]": ["06 11 11 11 11"],
                   "prestation": "Mariage",
                   "date": "2025-01-14"},
         )
         _reponse = self._client.post(
             "/dossier",
             data={"personne": "Bob Dupont",
-                  "telephone": "06 11 11 11 11",
+                  "telephone[]": ["06 11 11 11 11"],
                   "prestation": "Mariage",
                   "date": "2025-01-15"},
         )
@@ -3378,6 +3382,83 @@ class TestBoutonDossier(unittest.TestCase):
             self.assertEqual(SuiviRepository(_base).compter(), 1)
         finally:
             _base.fermer()
+
+    def test_creation_sans_coordonnee_refusee(self) -> None:
+        """Une personne nouvelle sans coordonnée ne peut pas être créée.
+
+        Valeur témoin : POST sans téléphone, email ni Instagram → le
+        formulaire est réaffiché (400) avec le message « au moins une
+        coordonnée » et rien n'est enregistré.
+        """
+        _reponse = self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": [""],
+                  "email[]": [""],
+                  "instagram[]": [""],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("au moins", _reponse.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            self.assertEqual(SuiviRepository(_base).compter(), 0)
+            self.assertIsNone(
+                PersonneRepository(_base).trouver_par_nom("Alice Martin")
+            )
+        finally:
+            _base.fermer()
+
+    def test_creation_coordonnees_multiples(self) -> None:
+        """Plusieurs coordonnées par type sont enregistrées (us-175).
+
+        Valeurs témoins : Alice avec deux téléphones, un email et un
+        compte Instagram → la fiche porte les trois listes, dans
+        l'ordre de saisie.
+        """
+        self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": ["06 11 11 11 11", "07 22 22 22 22"],
+                  "email[]": ["alice@exemple.fr"],
+                  "instagram[]": ["alice.photo"],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personne = PersonneRepository(_base).obtenir(1)
+            assert _personne is not None
+            self.assertEqual(
+                _personne.telephones, ("06 11 11 11 11", "07 22 22 22 22")
+            )
+            self.assertEqual(_personne.emails, ("alice@exemple.fr",))
+            self.assertEqual(_personne.instagram, ("alice.photo",))
+        finally:
+            _base.fermer()
+
+    def test_filtre_telephone_trouve_second_numero(self) -> None:
+        """Le filtre téléphone cherche parmi tous les numéros (us-175).
+
+        Valeur témoin : Alice porte « 06 11 11 11 11 » et
+        « 07 22 22 22 22 » → le filtre sur le second numéro garde son
+        dossier, un numéro inconnu l'exclut.
+        """
+        self._client.post(
+            "/dossier",
+            data={"personne": "Alice Martin",
+                  "telephone[]": ["06 11 11 11 11", "07 22 22 22 22"],
+                  "prestation": "Mariage",
+                  "date": "2025-01-14"},
+        )
+        _reponse = self._client.get("/?filtre_telephone=07 22 22 22 22")
+        self.assertEqual(_reponse.status_code, 200)
+        self.assertIn("Alice Martin", _reponse.text)
+        _reponse = self._client.get("/?filtre_telephone=06 99 99 99 99")
+        self.assertNotIn(
+            'class="carte-personne">Alice Martin', _reponse.text
+        )
 
     def test_page_nouveau_dossier_embarque_les_donnees(self) -> None:
         """La page « + Dossier » embarque les données de remontée (94).
@@ -3392,8 +3473,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage",
                 "date": "2025-01-14",
@@ -3404,6 +3485,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Justine Têtu",
+                "telephone[]": ["07 22 22 22 22"],
                 "statut_contact": "client",
                 "prestation": "Séances",
                 "date": "2025-01-20",
@@ -3417,8 +3499,8 @@ class TestBoutonDossier(unittest.TestCase):
         self.assertIn('"cle": "alicemartin"', _reponse.text)
         self.assertIn('"cle": "justinetetu"', _reponse.text)
         # Coordonnées et statut dérivé du premier événement.
-        self.assertIn('"telephone": "06 11 11 11 11"', _reponse.text)
-        self.assertIn('"email": "alice@exemple.fr"', _reponse.text)
+        self.assertIn('"telephone": ["06 11 11 11 11"]', _reponse.text)
+        self.assertIn('"email": ["alice@exemple.fr"]', _reponse.text)
         self.assertIn('"statut": "prospect"', _reponse.text)
         # Statut dérivé « client », définitif une fois cliente.
         self.assertIn('"statut": "client"', _reponse.text)
@@ -3429,8 +3511,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "ancien@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["ancien@exemple.fr"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3440,8 +3522,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 22 22 22 22",
-                "email": "nouveau@exemple.fr",
+                "telephone[]": ["06 22 22 22 22"],
+                "email[]": ["nouveau@exemple.fr"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -3451,8 +3533,8 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 22 22 22 22")
-            self.assertEqual(_personne.email, "nouveau@exemple.fr")
+            self.assertEqual(_personne.telephones, ("06 22 22 22 22",))
+            self.assertEqual(_personne.emails, ("nouveau@exemple.fr",))
         finally:
             _base.fermer()
 
@@ -3462,8 +3544,8 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "prestation": "Mariage",
                 "date": "2025-01-14",
                 "action_public": "Demande",
@@ -3482,8 +3564,8 @@ class TestBoutonDossier(unittest.TestCase):
         _base = BaseDonnees(self._chemin_base)
         try:
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
-            self.assertEqual(_personne.email, "alice@exemple.fr")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
+            self.assertEqual(_personne.emails, ("alice@exemple.fr",))
         finally:
             _base.fermer()
 
@@ -3500,7 +3582,7 @@ class TestBoutonDossier(unittest.TestCase):
                 "/dossier",
                 data={
                     "personne": _personne,
-                    "telephone": _telephone,
+                    "telephone[]": [_telephone],
                     "prestation": "Mariage",
                     "date": "2025-01-14",
                     "action_public": "Demande",
@@ -3511,19 +3593,19 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 22 22 22 22",
+                "telephone[]": ["06 22 22 22 22"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
             },
         )
         self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("déjà celui de « Bob Dupont »", _reponse.text)
+        self.assertIn("déjà portée par « Bob Dupont »", _reponse.text)
         _base = BaseDonnees(self._chemin_base)
         try:
             self.assertEqual(SuiviRepository(_base).compter(), 2)
             _personne = PersonneRepository(_base).obtenir(1)
-            self.assertEqual(_personne.telephone, "06 11 11 11 11")
+            self.assertEqual(_personne.telephones, ("06 11 11 11 11",))
         finally:
             _base.fermer()
         # Son propre téléphone reste valide : création acceptée.
@@ -3531,7 +3613,7 @@ class TestBoutonDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
+                "telephone[]": ["06 11 11 11 11"],
                 "prestation": "Séances",
                 "date": "2025-02-02",
                 "action_public": "Demande",
@@ -4168,6 +4250,7 @@ class TestMigrationAutomatiqueOrphelins(unittest.TestCase):
             _base.connexion.execute(
                 "UPDATE suivi_activite SET dossier_id = NULL"
             )
+            _base.connexion.execute("DELETE FROM dossier_personne")
             _base.connexion.execute("DELETE FROM dossier")
             _base.valider()
         finally:
@@ -4334,8 +4417,8 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Alice Martin",
-                "telephone": "06 11 11 11 11",
-                "email": "alice@exemple.fr",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "prospect",
                 "prestation": "Mariage — Famille",
                 "date": "2025-01-14",
@@ -4370,20 +4453,18 @@ class TestModificationDossier(unittest.TestCase):
             _base.fermer()
 
     def test_acces_et_pre_remplissage(self) -> None:
-        """Le formulaire affiche les valeurs actuelles, le nom figé."""
+        """Le formulaire ne porte que la prestation (us-176)."""
         _reponse = self._client.get(f"/dossier/{self._id_dossier()}/modifier")
         self.assertEqual(_reponse.status_code, 200)
         self.assertIn("Modifier le dossier", _reponse.text)
-        # Nom affiché mais non modifiable (disabled, pas de name).
-        self.assertIn('id="personne"', _reponse.text)
+        # Le nom de la personne est rappelé en lecture seule ; aucune
+        # saisie de coordonnée ni de statut : les personnes du dossier
+        # se modifient depuis l'écran du dossier (us-176).
         self.assertIn("Alice Martin", _reponse.text)
-        self.assertIn('disabled', _reponse.text)
-        # Valeurs actuelles pré-remplies.
-        self.assertIn('value="06 11 11 11 11"', _reponse.text)
-        self.assertIn('value="alice@exemple.fr"', _reponse.text)
-        self.assertRegex(
-            _reponse.text, r'<option value="prospect" selected>'
-        )
+        self.assertNotIn('name="telephone[]"', _reponse.text)
+        self.assertNotIn('name="email[]"', _reponse.text)
+        self.assertNotIn('name="instagram[]"', _reponse.text)
+        self.assertNotIn('name="statut_contact"', _reponse.text)
         # La déroulante unique sélectionne le libellé calculé (125).
         self.assertRegex(
             _reponse.text, r'<option value="Mariage — Famille" selected>'
@@ -4402,26 +4483,26 @@ class TestModificationDossier(unittest.TestCase):
         )
 
     def test_enregistrement_valide(self) -> None:
-        """Coordonnées, statut et couple mis à jour, redirection bandeau."""
+        """Prestation mise à jour, personne inchangée, redirection."""
         _id = self._id_dossier()
+        _avant = self._lire_personne()
+        assert _avant is not None
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "06 22 22 22 22",
-                "email": "nouveau@exemple.fr",
-                "statut_contact": "client",
-                "prestation": "Mariage — Château",
-            },
+            data={"prestation": "Mariage — Château"},
         )
         # Le client de test suit la redirection vers l'écran du dossier.
         self.assertEqual(_reponse.status_code, 200)
         self.assertIn(f"/dossier/{_id}", str(_reponse.url))
         self.assertIn("Dossier modifié.", _reponse.text)
+        # Les coordonnées et le statut de la personne sont conservés
+        # tels quels (us-176 : la modification du dossier ne les touche
+        # plus).
         _personne = self._lire_personne()
         assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 22 22 22 22")
-        self.assertEqual(_personne.email, "nouveau@exemple.fr")
-        self.assertEqual(_personne.statut, "client")
+        self.assertEqual(_personne.telephones, _avant.telephones)
+        self.assertEqual(_personne.emails, _avant.emails)
+        self.assertEqual(_personne.statut, _avant.statut)
         # Le couple inconnu « Château » est créé et posé sur le dossier.
         _base = BaseDonnees(self._chemin_base)
         try:
@@ -4457,12 +4538,7 @@ class TestModificationDossier(unittest.TestCase):
         _id = self._id_dossier()
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Mariage",
-            },
+            data={"prestation": "Mariage"},
         )
         self.assertEqual(_reponse.status_code, 200)
         self.assertIn(f"/dossier/{_id}", str(_reponse.url))
@@ -4483,93 +4559,31 @@ class TestModificationDossier(unittest.TestCase):
             _base.fermer()
         self.assertNotIn("Mariage — Famille", _reponse.text)
 
-    def test_reaffichage_apres_erreur_maintient_la_prestation(self) -> None:
-        """Après une erreur, la prestation choisie reste sélectionnée (125)."""
-        self._client.post(
-            "/listes/ajouter",
-            data={"table": "prestation", "valeur": "Séances",
-                  "detail": "Portrait"},
-        )
-        self._client.post(
-            "/dossier",
-            data={
-                "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
-                "prestation": "Séances",
-                "date": "2025-02-01",
-                "action_public": "Demande",
-            },
-        )
+    def test_prestation_inconnue_creee_a_la_volee(self) -> None:
+        """Un couple absent de la liste est créé à l'enregistrement."""
         _id = self._id_dossier()
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Séances — Portrait",
-            },
+            data={"prestation": "Séances — Portrait"},
+            follow_redirects=False,
         )
-        self.assertEqual(_reponse.status_code, 400)
-        self.assertIn(
-            '<option value="Séances — Portrait" selected>',
-            _reponse.text,
-        )
-
-    def test_telephone_d_une_autre_personne_refuse(self) -> None:
-        """Un téléphone porté ailleurs est refusé, rien n'écrit."""
-        self._client.post(
-            "/dossier",
-            data={
-                "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
-                "prestation": "Séances",
-                "date": "2025-02-01",
-                "action_public": "Demande",
-            },
-        )
-        _id = self._id_dossier()
-        _reponse = self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Mariage",
-            },
-        )
-        self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("déjà celui de", _reponse.text)
-        _personne = self._lire_personne()
-        assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 11 11 11 11")
-
-    def test_retrogradation_cliente_refusee(self) -> None:
-        """Une cliente ne peut pas redevenir « prospect »."""
-        _id = self._id_dossier()
-        self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "client",
-                "prestation": "Mariage",
-            },
-        )
-        _reponse = self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Mariage",
-            },
-        )
-        self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("définitif", _reponse.text)
-        _personne = self._lire_personne()
-        assert _personne is not None
-        self.assertEqual(_personne.statut, "client")
+        self.assertEqual(_reponse.status_code, 303)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _ligne = _base.connexion.execute(
+                """
+                SELECT pe.nom, pe.detail FROM dossier d
+                JOIN prestation pe ON pe.id = d.prestation_id
+                WHERE d.id = ?
+                """,
+                (_id,),
+            ).fetchone()
+            self.assertEqual(
+                (_ligne["nom"], _ligne["detail"]),
+                ("Séances", "Portrait"),
+            )
+        finally:
+            _base.fermer()
 
     def test_prestation_vide_defaut_obligatoire(self) -> None:
         """Une prestation vide retombe sur « prestation non définie » (133).
@@ -4582,8 +4596,8 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "",
-                "email": "",
+                "telephone[]": ["06 11 11 11 11"],
+                "email[]": ["alice@exemple.fr"],
                 "statut_contact": "",
                 "prestation": "",
             },
@@ -4640,6 +4654,7 @@ class TestModificationDossier(unittest.TestCase):
             "/dossier",
             data={
                 "personne": "Bob Dupont",
+                "telephone[]": ["06 33 33 33 33"],
                 "prestation": "Séances",
                 "date": "2025-02-01",
                 "action_public": "Demande",
@@ -4689,38 +4704,6 @@ class TestModificationDossier(unittest.TestCase):
         self.assertEqual(_reponse.text.count('href="/"'), 3)
         self.assertNotIn(f'href="/dossier/{_id}"', _reponse.text)
 
-    def test_annuler_conserve_le_retour_apres_erreur(self) -> None:
-        """Après un enregistrement refusé, l'abandon reste contextuel.
-
-        Valeur témoin : téléphone déjà porté par une autre personne,
-        avec « retour=liste » dans le formulaire → le formulaire
-        réaffiché (400) garde « Annuler » vers la liste.
-        """
-        self._client.post(
-            "/dossier",
-            data={
-                "personne": "Bob Dupont",
-                "telephone": "06 33 33 33 33",
-                "prestation": "Séances",
-                "date": "2025-02-01",
-                "action_public": "Demande",
-            },
-        )
-        _id = self._id_dossier()
-        _reponse = self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "06 33 33 33 33",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Mariage",
-                "retour": "liste",
-            },
-        )
-        self.assertEqual(_reponse.status_code, 400)
-        # Onglet « Dossiers » + « Fermer » + « Annuler » pointent vers « / ».
-        self.assertEqual(_reponse.text.count('href="/"'), 3)
-
     def test_enregistrement_depuis_la_liste_revient_aux_dossiers(self) -> None:
         """« Enregistrer » depuis la liste ramène à la liste (98).
 
@@ -4732,9 +4715,6 @@ class TestModificationDossier(unittest.TestCase):
         _reponse = self._client.post(
             f"/dossier/{_id}/modifier",
             data={
-                "telephone": "06 44 44 44 44",
-                "email": "alice@exemple.fr",
-                "statut_contact": "prospect",
                 "prestation": "Mariage",
                 "retour": "liste",
             },
@@ -4746,9 +4726,17 @@ class TestModificationDossier(unittest.TestCase):
             "/?message_info=Dossier%20modifi%C3%A9.",
         )
         # La modification est bien persistée malgré le retour à la liste.
-        _personne = self._lire_personne()
-        assert _personne is not None
-        self.assertEqual(_personne.telephone, "06 44 44 44 44")
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _ligne = _base.connexion.execute(
+                "SELECT pe.nom FROM dossier d "
+                "JOIN prestation pe ON pe.id = d.prestation_id "
+                "WHERE d.id = ?",
+                (_id,),
+            ).fetchone()
+            self.assertEqual(_ligne["nom"], "Mariage")
+        finally:
+            _base.fermer()
 
     def test_detail_affiche_le_detail_de_la_prestation_du_dossier(self) -> None:
         """Le détail affiché vient de la prestation du dossier (98).
@@ -4760,12 +4748,7 @@ class TestModificationDossier(unittest.TestCase):
         _id = self._id_dossier()
         self._client.post(
             f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "prospect",
-                "prestation": "Mariage — Château",
-            },
+            data={"prestation": "Mariage — Château"},
         )
         _reponse = self._client.get(f"/dossier/{_id}")
         # Le gabarit insère un saut de ligne : le nom et le détail de la
@@ -4786,13 +4769,18 @@ class TestModificationDossier(unittest.TestCase):
         _id = self._id_dossier()
         self._client.post(
             f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "client",
-                "prestation": "Mariage — Château",
-            },
+            data={"prestation": "Mariage — Château"},
         )
+        # Statut posé directement sur la personne (us-176 : le
+        # formulaire de modification du dossier ne porte plus le statut).
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            PersonneRepository(_base).definir_statut(
+                self._lire_personne().id, "client"
+            )
+            _base.valider()
+        finally:
+            _base.fermer()
         _reponse = self._client.get(
             "/?filtre_statut=client&filtre_detail=Château"
         )
@@ -4960,123 +4948,6 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
             '<option value="prestation non définie" selected>', _bloc
         )
         self.assertNotIn("<option value=\"\">—", _bloc)
-        # La liste Statut de la modification ne propose plus de
-        # choix vide : sans statut stocké, elle présente le défaut
-        # « prospect ».
-        _bloc_statut = bloc_select(_reponse.text, "statut_contact")
-        self.assertNotIn("<option value=\"\">—", _bloc_statut)
-        self.assertIn('<option value="prospect" selected>', _bloc_statut)
-
-    def test_modification_dossier_statut_vide_defaut(self) -> None:
-        """Un statut vide (POST forgé) retombe sur « prospect » (133).
-
-        La liste Statut du formulaire de modification n'offre plus de
-        choix vide : un POST sans statut est normalisé sur la valeur
-        obligatoire par défaut, comme sur « + Dossier ».
-        """
-        _id = creer_dossier(self._chemin_base)
-        _reponse = self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "",
-                "prestation": "Mariage",
-            },
-            follow_redirects=False,
-        )
-        self.assertEqual(_reponse.status_code, 303)
-        _base = BaseDonnees(self._chemin_base)
-        try:
-            _dossier = DossierRepository(_base).obtenir(_id)
-            assert _dossier is not None
-            _personne = PersonneRepository(_base).obtenir(
-                _dossier.personne_id
-            )
-        finally:
-            _base.fermer()
-        assert _personne is not None
-        self.assertEqual(_personne.statut, "prospect")
-
-    def test_modification_dossier_statut_defaut_renommage(self) -> None:
-        """Le défaut du statut suit le renommage du référentiel (117).
-
-        Valeur témoin : « prospect » renommé « lead » ; la liste Statut
-        de la modification d'un dossier présente « lead » par défaut.
-        """
-        self._client.post(
-            "/listes/renommer",
-            data={
-                "table": "statut_contact",
-                "ancienne": "prospect",
-                "nouvelle": "lead",
-            },
-        )
-        _dossier = creer_dossier(self._chemin_base)
-        _reponse = self._client.get(f"/dossier/{_dossier}/modifier")
-        self.assertEqual(_reponse.status_code, 200)
-        _bloc = bloc_select(_reponse.text, "statut_contact")
-        self.assertNotIn('<option value="">—', _bloc)
-        self.assertIn('<option value="lead" selected>', _bloc)
-
-    def test_modification_dossier_statut_stocke_prime(self) -> None:
-        """Le statut stocké prime sur le défaut en modification (133)."""
-        _id = creer_dossier(self._chemin_base)
-        self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "client",
-                "prestation": "Mariage",
-            },
-            follow_redirects=False,
-        )
-        _reponse = self._client.get(f"/dossier/{_id}/modifier")
-        self.assertEqual(_reponse.status_code, 200)
-        _bloc = bloc_select(_reponse.text, "statut_contact")
-        self.assertNotIn('<option value="">—', _bloc)
-        self.assertIn('<option value="client" selected>', _bloc)
-
-    def test_modification_dossier_client_statut_vide_refuse(self) -> None:
-        """Un POST forgé avec statut vide sur une cliente est refusé.
-
-        Le repli défensif porte « prospect », la règle du passage
-        client définitif (117) refuse le retour en arrière.
-        """
-        _id = creer_dossier(self._chemin_base)
-        self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "client",
-                "prestation": "Mariage",
-            },
-            follow_redirects=False,
-        )
-        _reponse = self._client.post(
-            f"/dossier/{_id}/modifier",
-            data={
-                "telephone": "",
-                "email": "",
-                "statut_contact": "",
-                "prestation": "Mariage",
-            },
-        )
-        self.assertEqual(_reponse.status_code, 400)
-        self.assertIn("définitif", _reponse.text)
-        _base = BaseDonnees(self._chemin_base)
-        try:
-            _dossier = DossierRepository(_base).obtenir(_id)
-            assert _dossier is not None
-            _personne = PersonneRepository(_base).obtenir(
-                _dossier.personne_id
-            )
-        finally:
-            _base.fermer()
-        assert _personne is not None
-        self.assertEqual(_personne.statut, "client")
 
     def test_enregistrement_evenement_stockage_explicite(self) -> None:
         """Enregistrer sans toucher aux listes stocke « non défini(e) » (133).
@@ -5190,3 +5061,393 @@ class TestDefautsObligatoiresSaisie(unittest.TestCase):
             )
         finally:
             _base.fermer()
+
+
+class TestPersonnesDossierWeb(unittest.TestCase):
+    """Gestion des personnes rattachées à un dossier, côté web (us-176)."""
+
+    def setUp(self) -> None:
+        """Prépare une base avec un dossier d'Alice et une personne Bob."""
+        self._dossier = tempfile.TemporaryDirectory()
+        self._chemin_base = Path(self._dossier.name) / "test.sqlite3"
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _referentiels = ReferentielRepository(_base)
+            for _table, _valeurs in REFERENTIELS_TEST.items():
+                for _valeur in _valeurs:
+                    _referentiels.obtenir_ou_creer(_table, _valeur)
+            _base.valider()
+        finally:
+            _base.fermer()
+        self._application = ApplicationWeb(self._chemin_base)
+        self._client = TestClient(self._application.application)
+        self._dossier_id = creer_dossier(
+            self._chemin_base, "Alice Martin", "Mariage"
+        )
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            self._bob = PersonneRepository(_base).obtenir_ou_creer(
+                "Bob Dupont", ("07 98 76 54 32",)
+            )
+            _base.valider()
+        finally:
+            _base.fermer()
+
+    def tearDown(self) -> None:
+        """Supprime le dossier temporaire."""
+        self._dossier.cleanup()
+
+    def _rattacher_bob(self) -> None:
+        """Rattache Bob au dossier du test (par le dépôt)."""
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            DossierRepository(_base).rattacher_personne(
+                self._dossier_id, self._bob
+            )
+            _base.valider()
+        finally:
+            _base.fermer()
+
+    def test_section_personnes_dossier(self) -> None:
+        """L'écran du dossier liste ses personnes, principale d'abord."""
+        self._rattacher_bob()
+        _reponse = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertEqual(_reponse.status_code, 200)
+        self.assertIn("Personnes du dossier", _reponse.text)
+        self.assertIn("Ajouter une personne", _reponse.text)
+        self.assertIn("contact principal", _reponse.text)
+        # La personne secondaire porte un lien de détachement et
+        # l'action « principale ».
+        self.assertIn(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/detacher",
+            _reponse.text,
+        )
+        self.assertIn(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/principale",
+            _reponse.text,
+        )
+
+    def test_ajout_personne_existante(self) -> None:
+        """Une personne connue est rattachée telle quelle."""
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/ajouter",
+            data={"personne": "Bob Dupont", "telephone[]": ""},
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        self.assertIn("Personne rattachée.", _reponse.text)
+        _page = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertIn("Bob Dupont", _page.text)
+        # Bob n'est pas principal : Alice reste sur la carte.
+        _liste = self._client.get("/")
+        self.assertIn("Alice Martin", _liste.text)
+
+    def test_ajout_personne_nouvelle_avec_coordonnees(self) -> None:
+        """Une personne nouvelle est créée puis rattachée."""
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/ajouter",
+            data={"personne": "Marc Dupuis", "telephone[]": "06 11 22 33 44"},
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        _page = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertIn("Marc Dupuis", _page.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personnes = PersonneRepository(_base)
+            _pid = _personnes.trouver_par_nom("Marc Dupuis")
+            assert _pid is not None
+            _personne = _personnes.obtenir(_pid)
+            assert _personne is not None
+            self.assertEqual(_personne.telephones, ("06 11 22 33 44",))
+        finally:
+            _base.fermer()
+
+    def test_ajout_personne_nouvelle_sans_coordonnee_refuse(self) -> None:
+        """Une personne nouvelle sans coordonnée est refusée."""
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/ajouter",
+            data={"personne": "Marc Dupuis", "telephone[]": ""},
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("au moins un numéro", _reponse.text)
+
+    def test_ajout_personne_deja_rattachee_refuse(self) -> None:
+        """Rattacher deux fois la même personne est refusé."""
+        self._rattacher_bob()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/ajouter",
+            data={"personne": "Bob Dupont", "telephone[]": ""},
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("déjà rattachée", _reponse.text)
+
+    def test_ajout_coordonnee_d_autre_personne_refuse(self) -> None:
+        """Une coordonnée déjà portée par une autre personne est refusée."""
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/ajouter",
+            data={
+                "personne": "Marc Dupuis",
+                "telephone[]": "07 98 76 54 32",
+            },
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("déjà", _reponse.text)
+
+    def test_detachement_confirme(self) -> None:
+        """La poubelle mène à une confirmation puis détache la personne."""
+        self._rattacher_bob()
+        _confirmation = self._client.get(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/detacher"
+        )
+        self.assertEqual(_confirmation.status_code, 200)
+        self.assertIn("Bob Dupont", _confirmation.text)
+        self.assertIn("Oui, détacher", _confirmation.text)
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/detacher",
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        self.assertIn("Personne détachée.", _reponse.text)
+        _page = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertNotIn("Bob Dupont", _page.text)
+        # La personne reste en base avec ses coordonnées.
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personne = PersonneRepository(_base).obtenir(self._bob)
+            assert _personne is not None
+            self.assertEqual(_personne.telephones, ("07 98 76 54 32",))
+        finally:
+            _base.fermer()
+
+    def test_detachement_du_principal_refuse(self) -> None:
+        """Le contact principal ne peut pas être détaché."""
+        _alice = PersonneRepository(
+            BaseDonnees(self._chemin_base)
+        ).trouver_par_nom("Alice Martin")
+        assert _alice is not None
+        # La page de confirmation n'offre aucun bouton.
+        _confirmation = self._client.get(
+            f"/dossier/{self._dossier_id}/personne/{_alice}/detacher"
+        )
+        self.assertEqual(_confirmation.status_code, 200)
+        self.assertNotIn("Oui, détacher", _confirmation.text)
+        self.assertIn("contact principal", _confirmation.text)
+        # Le POST est refusé avec un message explicite.
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{_alice}/detacher",
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        _page = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertIn("contact principal", _page.text)
+        self.assertIn("Alice Martin", _page.text)
+
+    def test_modification_par_clic_sur_la_ligne(self) -> None:
+        """Chaque ligne de personne mène à son formulaire de modification."""
+        self._rattacher_bob()
+        _reponse = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertIn(
+            "data-url-modification="
+            f"\"/dossier/{self._dossier_id}/personne/{self._bob}/modifier\"",
+            _reponse.text,
+        )
+        _formulaire = self._client.get(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/modifier"
+        )
+        self.assertEqual(_formulaire.status_code, 200)
+        self.assertIn('value="Bob Dupont"', _formulaire.text)
+
+    def test_modification_nom_et_coordonnees(self) -> None:
+        """Le nom et les coordonnées d'une personne rattachée se modifient."""
+        self._rattacher_bob()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/modifier",
+            data={
+                "personne": "Bob Dupuis",
+                "telephone[]": ["07 98 76 54 32", "07 11 22 33 44"],
+            },
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        self.assertIn("Personne modifiée.", _reponse.text)
+        _page = self._client.get(f"/dossier/{self._dossier_id}")
+        self.assertIn("Bob Dupuis", _page.text)
+
+    def test_renommage_en_collision_refuse(self) -> None:
+        """Renommer une personne sur un nom existant est refusé."""
+        self._rattacher_bob()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/modifier",
+            data={"personne": "Alice Martin", "telephone[]": "07 98 76 54 32"},
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("déjà porté", _reponse.text)
+
+    def test_suppression_totale_coordonnees_refusee(self) -> None:
+        """Supprimer toutes les coordonnées d'une personne est refusé.
+
+        Valeur témoin : POST de modification avec les trois listes
+        vides → 400 avec le message « au moins une coordonnée », et
+        Bob garde son téléphone enregistré.
+        """
+        self._rattacher_bob()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/modifier",
+            data={
+                "personne": "Bob Dupont",
+                "telephone[]": "",
+                "email[]": "",
+                "instagram[]": "",
+            },
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("au moins", _reponse.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personne = PersonneRepository(_base).obtenir(self._bob)
+            assert _personne is not None
+            self.assertEqual(_personne.telephones, ("07 98 76 54 32",))
+        finally:
+            _base.fermer()
+
+    def test_retrogradation_cliente_refusee(self) -> None:
+        """Une cliente ne peut pas redevenir « prospect » (us-176)."""
+        self._rattacher_bob()
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            PersonneRepository(_base).definir_statut(self._bob, "client")
+            _base.valider()
+        finally:
+            _base.fermer()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/modifier",
+            data={
+                "personne": "Bob Dupont",
+                "telephone[]": "07 98 76 54 32",
+                "statut_contact": "prospect",
+            },
+        )
+        self.assertEqual(_reponse.status_code, 400)
+        self.assertIn("définitif", _reponse.text)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _personne = PersonneRepository(_base).obtenir(self._bob)
+            assert _personne is not None
+            self.assertEqual(_personne.statut, "client")
+        finally:
+            _base.fermer()
+
+    def test_definition_principale(self) -> None:
+        """Le bouton ⭐ désigne la personne comme contact principal."""
+        self._rattacher_bob()
+        _reponse = self._client.post(
+            f"/dossier/{self._dossier_id}/personne/{self._bob}/principale",
+        )
+        self.assertEqual(_reponse.history[-1].status_code, 303)
+        self.assertIn("Contact principal mis à jour.", _reponse.text)
+        _liste = self._client.get("/")
+        # La carte affiche désormais le nom de la nouvelle principale.
+        self.assertIn("Bob Dupont", _liste.text)
+
+    def test_filtre_personne_trouve_une_personne_secondaire(self) -> None:
+        """Le filtre personne porte sur toutes les personnes rattachées."""
+        self._rattacher_bob()
+        _reponse = self._client.get("/?filtre_personne=Bob")
+        self.assertIn("Alice Martin", _reponse.text)
+        _reponse = self._client.get("/?filtre_personne=Inconnu")
+        self.assertNotIn("Alice Martin", _reponse.text)
+
+    def test_evenement_sans_choix_de_personne(self) -> None:
+        """Un événement ajouté au dossier porte la personne principale."""
+        self._rattacher_bob()
+        self._client.post(
+            "/evenements",
+            data={"date": "2025-01-15", "dossier": str(self._dossier_id),
+                  "action_public": "Demande"},
+        )
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _evenement = SuiviRepository(_base).obtenir(1)
+            assert _evenement is not None
+            self.assertEqual(_evenement.personne, "Alice Martin")
+        finally:
+            _base.fermer()
+
+
+class TestFusionDossierWeb(unittest.TestCase):
+    """Tests web de la fusion d'un dossier source dans un dossier cible.
+
+    Valeurs témoins : dossier 1 (Alice Martin, principale) et dossier
+    2 (Bob Dupont rattaché). La fusion du dossier 2 dans le dossier 1
+    transfère personnes et événements, puis supprime le dossier 2.
+    """
+
+    def setUp(self) -> None:
+        """Prépare une base temporaire avec deux dossiers."""
+        self._dossier = tempfile.TemporaryDirectory()
+        self._chemin_base = Path(self._dossier.name) / "test.sqlite3"
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _referentiels = ReferentielRepository(_base)
+            for _table, _valeurs in REFERENTIELS_TEST.items():
+                for _valeur in _valeurs:
+                    _referentiels.obtenir_ou_creer(_table, _valeur)
+            _base.valider()
+        finally:
+            _base.fermer()
+        self._application = ApplicationWeb(self._chemin_base)
+        self._client = TestClient(self._application.application)
+        self._id_cible = creer_dossier(
+            self._chemin_base, "Alice Martin", "Mariage"
+        )
+        self._id_source = creer_dossier(
+            self._chemin_base, "Bob Dupont", "Séances",
+            _date_ouverture="2025-01-22",
+        )
+
+    def tearDown(self) -> None:
+        """Supprime le dossier temporaire."""
+        self._dossier.cleanup()
+
+    def test_page_fusionne_affiche_la_liste_des_autres_dossiers(self) -> None:
+        """Le formulaire de fusion liste les autres dossiers.
+
+        Le numéro du dossier courant (cible) est rappelé sur l'écran.
+        """
+        _reponse = self._client.get(
+            f"/dossier/{self._id_cible}/fusionner"
+        )
+        self.assertEqual(_reponse.status_code, 200)
+        self.assertIn("Fusionner", _reponse.text)
+        self.assertIn('name="source_id"', _reponse.text)
+        self.assertIn(f"n° {self._id_cible}", _reponse.text)
+        self.assertIn(
+            f'action="/dossier/{self._id_cible}/fusionner"',
+            _reponse.text,
+        )
+
+    def test_fusion_confirmee_transfere_personnes_et_evenements(self) -> None:
+        """Le POST confirmé rattache personnes, événements, supprime."""
+        _reponse = self._client.post(
+            f"/dossier/{self._id_cible}/fusionner",
+            data={"source_id": str(self._id_source), "confirmer": "oui"},
+        )
+        # Le client de test suit les redirections : l'affichage final
+        # est celui du dossier cible.
+        self.assertEqual(_reponse.status_code, 200)
+        _base = BaseDonnees(self._chemin_base)
+        try:
+            _dossiers = DossierRepository(_base)
+            self.assertIsNone(_dossiers.obtenir(self._id_source))
+            self.assertIsNotNone(_dossiers.obtenir(self._id_cible))
+            _rattachees = _dossiers.personnes_dossier(self._id_cible)
+            self.assertEqual(
+                [_p["nom"] for _p in _rattachees],
+                ["Alice Martin", "Bob Dupont"],
+            )
+        finally:
+            _base.fermer()
+
+    def test_fusion_dans_soi_meme_refusee(self) -> None:
+        """Un dossier ne peut pas être fusionné avec lui-même (400)."""
+        _reponse = self._client.post(
+            f"/dossier/{self._id_cible}/fusionner",
+            data={"source_id": str(self._id_cible), "confirmer": "oui"},
+        )
+        self.assertEqual(_reponse.status_code, 400)

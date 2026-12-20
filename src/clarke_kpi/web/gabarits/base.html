@@ -95,6 +95,20 @@
       color: var(--accent); font-weight: 600; margin-bottom: .6rem;
     }
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    /* Coordonnées en lignes dynamiques (us-175) */
+    .coordonnees { display: flex; flex-direction: column; gap: .35rem; }
+    .coordonnees-entete { display: flex; align-items: center; gap: .5rem; }
+    .coordonnees-entete label { margin: 0; }
+    .coordonnees-lignes { display: flex; flex-direction: column; gap: .35rem; }
+    .coordonnees-ligne { display: flex; align-items: center; gap: .35rem; }
+    .coordonnees-ligne input { flex: 1; min-width: 0; }
+    .bouton-ajout, .bouton-suppression {
+      border: none; background: none; cursor: pointer;
+      font-size: 1rem; line-height: 1; padding: .15rem .35rem;
+    }
+    .bouton-ajout { color: var(--vert-fonce); font-weight: 700; }
+    .bouton-ajout:hover, .bouton-suppression:hover { text-decoration: underline; }
+    .bouton-suppression { color: var(--sapin-doux); }
     label { display: block; font-size: .9rem; margin-bottom: .3rem; color: var(--encre); }
     input, select, textarea {
       width: 100%; padding: .5rem .65rem;
@@ -176,6 +190,15 @@
        superpose naturellement. */
     td.actions-ligne { white-space: normal; }
     td.actions-ligne a { display: block; margin: .12rem 0; }
+    /* Personnes du dossier (us-176) : la colonne d'actions se réduit
+       à la largeur des deux icônes, affichées côte à côte. */
+    table.personnes-dossier td.actions-ligne {
+      width: 1%; white-space: nowrap;
+    }
+    table.personnes-dossier td.actions-ligne a,
+    table.personnes-dossier td.actions-ligne form {
+      display: inline-block; margin: 0;
+    }
     /* Ligne d'événement cliquable (124) : un clic n'importe où sur la
        ligne ouvre la modification ; surlignage au survol et au focus
        clavier, retour à l'état repos hors interaction. */
@@ -409,6 +432,25 @@
       background: #EDEEEA;              /* gris très clair */
       color: #353F38;                   /* sapin : texte lisible */
     }
+    /* Contact principal d'un dossier (us-176) : nuances du bleu */
+    .badge-principale {
+      border-color: #92AFA6;            /* bleu foncé (nuance du 02 bleu) */
+      background: #C1D3CE;              /* bleu clair (nuance du 02 bleu) */
+      color: #353F38;                   /* sapin : texte lisible */
+    }
+    /* Bouton ⭐ « Définir comme contact principal » d'une ligne de
+       personne (us-176) : pastille de fond bleue au survol et au focus,
+       comme les icônes d'action d'un dossier. */
+    .bouton-principale {
+      background: none; border: none; cursor: pointer;
+      font: inherit; padding: 0 .15rem; border-radius: 6px;
+    }
+    .bouton-principale:hover,
+    .bouton-principale:focus-visible {
+      background: #C1D3CE;              /* bleu clair (nuance du 02 bleu) */
+      transform: scale(1.08);
+    }
+    .bouton-principale:focus { outline: none; }
     .bandeau-alertes a { margin-right: 1.2rem; text-decoration: underline; }
     .filtres-avances { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
     .filtres-avances.cache { display: none; }
@@ -436,6 +478,68 @@
       <img src="/static/logo-primaire.png" alt="Cécile Plessis — photographie • studio">
     </footer>
   </div>
+  <script>
+    /* Lignes dynamiques des coordonnées (us-175) : le bouton « + »
+       ajoute une ligne vide à la liste de son libellé, la poubelle 🗑️
+       retire la ligne. Inerte sur les pages sans liste .coordonnees. */
+    (function () {
+      "use strict";
+      var lignesDe = function (type) {
+        return document.querySelector(
+          '.coordonnees[data-type="' + type + '"] .coordonnees-lignes'
+        );
+      };
+      window.ajouterLigneCoordonnee = function (type, valeur) {
+        var conteneur = lignesDe(type);
+        if (!conteneur) return null;
+        var ligne = document.createElement("div");
+        ligne.className = "coordonnees-ligne";
+        var poubelle = document.createElement("button");
+        poubelle.type = "button";
+        poubelle.className = "bouton-suppression";
+        poubelle.setAttribute("aria-label", "Supprimer cette ligne");
+        poubelle.textContent = "🗑️";
+        var champ = document.createElement("input");
+        champ.type = type === "telephone" ? "tel"
+          : (type === "email" ? "email" : "text");
+        champ.name = type + "[]";
+        champ.value = valeur || "";
+        champ.autocomplete = "off";
+        ligne.appendChild(poubelle);
+        ligne.appendChild(champ);
+        conteneur.appendChild(ligne);
+        return champ;
+      };
+      /* Remplace les lignes d'un type par les valeurs données ; une
+         liste vide laisse une seule zone vide (us-175). */
+      window.definirLignesCoordonnees = function (type, valeurs) {
+        var conteneur = lignesDe(type);
+        if (!conteneur) return;
+        conteneur
+          .querySelectorAll(".coordonnees-ligne")
+          .forEach(function (ligne) { ligne.remove(); });
+        (valeurs && valeurs.length ? valeurs : [""])
+          .forEach(function (valeur) {
+            window.ajouterLigneCoordonnee(type, valeur);
+          });
+      };
+      document.addEventListener("click", function (evenement) {
+        var bouton = evenement.target.closest("button");
+        if (!bouton) return;
+        if (bouton.classList.contains("bouton-ajout")) {
+          evenement.preventDefault();
+          var champ = window.ajouterLigneCoordonnee(
+            bouton.dataset.type, ""
+          );
+          if (champ) champ.focus();
+        } else if (bouton.classList.contains("bouton-suppression")) {
+          evenement.preventDefault();
+          var ligne = bouton.closest(".coordonnees-ligne");
+          if (ligne) ligne.remove();
+        }
+      });
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

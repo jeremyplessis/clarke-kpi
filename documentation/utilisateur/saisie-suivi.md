@@ -74,7 +74,7 @@ Le bouton « **+ Dossier** » ouvre un formulaire en trois blocs :
 
 | Bloc | Champs |
 |---|---|
-| Personne | nom, téléphone, email, statut (« prospect » par défaut, prospect ou client) |
+| Personne | nom, téléphones, emails, comptes Instagram, statut (« prospect » par défaut, prospect ou client) |
 | Prestation | nom (ex. Mariage, Séance), détail (ex. Famille, Nouveau-né) |
 | Premier événement (obligatoire) | date (le jour même par défaut), action du contact (« Demande » par défaut), canal (« canal non défini » par défaut), provenance (« provenance non définie » par défaut), action de la photographe (« Réponse » par défaut), canal de réponse (« canal non défini » par défaut), commentaire |
 
@@ -86,14 +86,21 @@ Points importants :
   choisissez « client » si elle l'est déjà. Le champ propose les noms
   déjà connus pendant la frappe ;
   dès que le nom correspond à une personne connue (même sans les accents
-  ni les majuscules), son **téléphone**, son **email** et son **statut**
-  (prospect ou client, selon son parcours) remontent automatiquement
-  dans les champs — plus besoin de les chercher ailleurs. Les champs
-  restent modifiables : un téléphone ou un email corrigé met à jour la
-  fiche à l'enregistrement, un champ laissé vide ne change rien. Un nom
-  inconnu est créé automatiquement avec le téléphone et l'email saisis ;
-  un téléphone déjà porté par un autre contact est refusé avec un
-  message ;
+  ni les majuscules), **tous ses téléphones, emails et comptes
+  Instagram** (un par ligne) et son **statut** (prospect ou client,
+  selon son parcours) remontent automatiquement — plus besoin de les
+  chercher ailleurs. Les lignes restent modifiables :
+  - le bouton **« + »** à droite du libellé (« Téléphone », « Email »,
+    « Instagram ») ajoute une ligne — une personne peut porter plusieurs
+    numéros, plusieurs emails et plusieurs comptes Instagram ;
+  - l'icône **🗑️** à gauche d'une ligne supprime celle-ci ;
+  - une coordonnée se corrige directement dans sa zone de saisie.
+  À l'enregistrement, les lignes non vides **remplacent** les
+  coordonnées de la fiche (les lignes vides sont ignorées) ; une
+  coordonnée déjà portée par un autre contact est refusée avec un
+  message, et une personne **doit conserver au moins une** coordonnée
+  (téléphone, email ou Instagram) — une création sans aucune est
+  refusée ;
 - **Prestation** : une seule liste propose les prestations existantes,
   chacune affichée « **Nom — Détails** » (ex. « Séance — Grossesse »)
   ou par son nom seul quand elle n'a pas de détail (ex. « Mariage »).
@@ -135,10 +142,46 @@ L'écran d'un dossier récapitule tout ce qui concerne la demande :
 - l'icône « **✏️** », à côté de la corbeille 🗑️ à droite du nom :
   corrige les informations du dossier sans toucher aux événements
   (voir ci-dessous) ;
+- le lien « **Fusionner** » (icône de fusion, à côté de la corbeille 🗑️) :
+  regroupe dans ce dossier les personnes et les événements d'un autre
+  dossier — utile quand le même client a été suivi dans deux dossiers
+  (voir « Fusionner deux dossiers » ci-dessous) ;
 - le bouton « **Ghost 👻** » : ferme le dossier quand un contact ne répond
   plus. Un dossier fermé affiche son motif et sa date ; lui ajouter un
   événement le **réouvre** automatiquement ;
 - le lien « **← Tous les dossiers** » pour revenir à la liste.
+
+### 👥 Les personnes du dossier
+
+Un même dossier peut concerner **plusieurs personnes** — un couple, une
+famille. L'écran du dossier les affiche dans une section « **Personnes
+du dossier** », sous la même forme que les événements :
+
+- l'une d'elles est le **contact principal** 🔵 : c'est son nom (à
+  défaut son téléphone, puis son email, puis son Instagram) qui
+  apparaît sur la carte du dossier dans la liste ;
+- le lien « **Ajouter une personne** » ouvre un formulaire identique au
+  bloc personne de « + Dossier » : saisissez un nom — une personne
+  connue est reconnue (ses coordonnées remontent) et rattachée telle
+  quelle ; une personne nouvelle est créée (au moins une coordonnée
+  obligatoire) — puis rattachée au dossier ;
+- **un clic n'importe où sur la ligne** d'une personne ouvre sa fiche
+  (nom, coordonnées, statut) pour la corriger — modifier le nom
+  conserve ses coordonnées, et un nom déjà porté par une autre personne
+  est refusé ;
+- l'**icône 🗑️** en début de ligne **détache** la personne du dossier
+  (après confirmation) : elle reste enregistrée avec ses coordonnées et
+  ses autres dossiers, et pourra être rattachée de nouveau à tout
+  moment ;
+- le bouton **⭐** désigne la personne comme contact principal : le
+  principal précédent redevient une personne ordinaire du dossier. Le
+  contact principal ne peut pas être détaché tant qu'il est principal :
+  définissez d'abord un autre contact principal (⭐).
+
+> 📝 **Exemple** — Un dossier « Mariage » ouvert pour Justine Têtu :
+> « Ajouter une personne » → « Marc Dupont » (connu, avec son numéro) →
+> rattaché. ⭐ sur Marc : la carte du dossier affiche désormais
+> « Marc Dupont », et Justine reste rattachée au dossier.
 
 ### ✍️ Le formulaire d'événement
 
@@ -166,13 +209,14 @@ un événement supplémentaire : le parcours d'un événement précédent n'est
 jamais repris automatiquement. (À la **correction** d'un événement, le
 formulaire affiche ses valeurs enregistrées.)
 
-La **personne** (nom, téléphone, email) et la **prestation** (nom et
+La **personne** (nom, coordonnées) et la **prestation** (nom et
 détail) ne s'y saisissent pas : elles sont portées par le **dossier**
 d'ouverture. L'ajout d'un événement n'est possible que depuis l'écran
-d'un dossier, et l'événement enregistré porte la personne et la
-prestation de ce dossier. La correction d'un événement ne peut donc ni
-changer sa personne, ni changer sa prestation : pour cela, corrigez le
-dossier (icône ✏️).
+d'un dossier, et l'événement enregistré porte la prestation de ce
+dossier. La correction d'un événement ne peut donc ni changer sa
+personne, ni changer sa prestation : la prestation se corrige par
+l'icône ✏️ du dossier, et les personnes se gèrent dans la section
+« Personnes du dossier » de son écran.
 
 > 📝 **Exemple** — Depuis le dossier de Justine (prestation
 > « Mariage — Samedi »), vous cliquez « Ajouter un événement »,
@@ -183,7 +227,8 @@ dossier (icône ✏️).
 
 Le formulaire ne comporte **pas de champ statut** : le type prospect ou
 client appartient à la personne (il se règle à la création du dossier ou
-par l'icône ✏️ du dossier), pas aux événements.
+dans la fiche de la personne, ouverte par un clic sur sa ligne dans
+« Personnes du dossier »), pas aux événements.
 
 Il ne comporte **pas non plus de champ dossier** : le rattachement d'un
 événement à son dossier ne se choisit pas. Depuis l'écran d'un dossier,
@@ -226,7 +271,7 @@ avec les valeurs actuelles :
 
 | Bloc | Champs modifiables | Règles |
 |---|---|---|
-| Personne | téléphone, email, statut | le **nom est figé** (un dossier ne change pas de personne) ; un téléphone déjà porté par un autre contact est refusé ; une cliente ne peut pas redevenir « prospect » (définitif 🟢) |
+| Personnes du dossier | — (rappel en lecture seule) | les personnes se modifient depuis l'écran du dossier, en cliquant sur leur ligne dans « Personnes du dossier » (voir ci-dessus) |
 | Prestation | la prestation | une seule liste propose les prestations existantes, affichées « Nom — Détails » ou « Nom » seul ; la prestation du dossier est pré-sélectionnée |
 
 À l'enregistrement, un bandeau « **Dossier modifié.** » s'affiche et
@@ -369,7 +414,8 @@ jour, et un dossier fermé (Confirmation, Refus ou Ghost) n'alerte plus.
 - le champ **« Personne… »**, le bouton **« Filtrer »** et le lien
   **« Effacer les filtres »** sont toujours visibles ;
 - le bouton **« Filtres avancés »** révèle des filtres complémentaires :
-  statut, téléphone, email, prestation, détail, provenance, action, canal,
+  statut, téléphone, email (recherchés parmi **toutes** les coordonnées
+  de la personne — us-175), prestation, détail, provenance, action, canal,
   photographe, commentaire, état du dossier (essayez « ouvert », « ghost »…).
   La recherche ne tient pas compte de la casse et plusieurs filtres se
   combinent ; la zone dépliée **reste visible après « Filtrer »** (et
@@ -380,7 +426,10 @@ jour, et un dossier fermé (Confirmation, Refus ou Ghost) n'alerte plus.
   n'est plus filtrée par elles) ; seule la recherche
   **« Personne… »** est conservée ;
 - les filtres s'appliquent aux **dossiers** : un dossier correspond dès
-  qu'un de ses événements (ou un champ de la personne) correspond.
+  qu'un de ses événements (ou un champ de la personne) correspond —
+  depuis us-176, les filtres de personnes (nom, téléphone, email,
+  statut) portent sur **toutes** les personnes rattachées au dossier,
+  principale comme secondaires.
 
 ### 🗑️ Supprimer un dossier
 
@@ -441,6 +490,46 @@ flowchart LR
     B -- "Oui, supprimer" --> C["💥 Événement supprimé<br/>retour à l'écran du dossier"]
     B -- "Non, revenir aux événements du dossier" --> D["📂 Liste des événements<br/>du dossier"]
 ```
+
+### 🔀 Fusionner deux dossiers
+
+Quand le même client a été suivi dans **deux dossiers** (saisie en
+double, par exemple), la fusion les regroupe. Depuis l'écran du dossier
+que vous voulez **conserver** (le **dossier cible**), cliquez sur le
+lien « **Fusionner** » de son en-tête :
+
+1. un écran liste **les autres dossiers** (n°, personne, prestation) :
+   choisissez celui à **fusionner** (le **dossier source**) ;
+2. une **page de confirmation** rappelle la fusion demandée :
+   « Fusionner le dossier n° X dans le dossier n° Y ? » ;
+3. après confirmation, les **personnes rattachées** et les
+   **événements** du dossier source rejoignent le dossier cible, et le
+   dossier source **disparaît**.
+
+```mermaid
+flowchart LR
+    A["🔀 Lien Fusionner<br/>sur l'écran du dossier cible"] --> B["📋 Choix du dossier source<br/>dans la liste des autres dossiers"]
+    B --> C["⚠️ Confirmation<br/>« Fusionner n° X dans n° Y ? »"]
+    C -- "Oui, fusionner" --> D["✅ Personnes + événements<br/>transférés, dossier source supprimé<br/>retour à l'écran du dossier cible"]
+    C -- "Non, revenir au dossier" --> E["📂 Écran du dossier cible,<br/>rien n'a changé"]
+```
+
+Points importants :
+
+- la fusion est **définitive** : le dossier source n'existe plus après
+  coup (ses événements, en revanche, sont **conservés** — ils appartiennent
+  désormais au dossier cible) ;
+- une personne déjà rattachée aux **deux** dossiers ne compte qu'**une
+  fois** sur le dossier cible ;
+- le **contact principal** du dossier cible est conservé ; si la cible
+  n'en a pas, celui du source le devient ;
+- aucun événement n'est perdu : seul le **rattachement** change.
+
+> 📝 **Exemple** — Léa a un dossier « Mariage » et un doublon créé par
+> erreur. Ouvrez le dossier « Mariage » (cible), cliquez « **Fusionner** »,
+> choisissez le doublon dans la liste, confirmez : le doublon disparaît,
+> et tous ses événements et personnes se retrouvent dans le dossier
+> « Mariage ».
 
 ### 🔒 Le dernier événement d'un dossier ne peut pas être supprimé
 

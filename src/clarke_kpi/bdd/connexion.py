@@ -96,12 +96,40 @@ CREATE TABLE IF NOT EXISTS action_photographe (
 CREATE TABLE IF NOT EXISTS personne (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL,
-    telephone TEXT,
-    email TEXT,
     statut_contact_id INTEGER REFERENCES statut_contact(id),
     date_passage_client TEXT,
     actif INTEGER NOT NULL DEFAULT 1
 );
+
+CREATE TABLE IF NOT EXISTS personne_telephone (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    personne_id INTEGER NOT NULL REFERENCES personne(id),
+    valeur TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_personne_telephone_valeur
+    ON personne_telephone(valeur) WHERE valeur != '';
+CREATE INDEX IF NOT EXISTS idx_personne_telephone_personne
+    ON personne_telephone(personne_id);
+
+CREATE TABLE IF NOT EXISTS personne_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    personne_id INTEGER NOT NULL REFERENCES personne(id),
+    valeur TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_personne_email_valeur
+    ON personne_email(valeur) WHERE valeur != '';
+CREATE INDEX IF NOT EXISTS idx_personne_email_personne
+    ON personne_email(personne_id);
+
+CREATE TABLE IF NOT EXISTS personne_instagram (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    personne_id INTEGER NOT NULL REFERENCES personne(id),
+    valeur TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_personne_instagram_valeur
+    ON personne_instagram(valeur) WHERE valeur != '';
+CREATE INDEX IF NOT EXISTS idx_personne_instagram_personne
+    ON personne_instagram(personne_id);
 
 CREATE TABLE IF NOT EXISTS dossier (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,6 +141,17 @@ CREATE TABLE IF NOT EXISTS dossier (
     fermeture_date TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_dossier_personne ON dossier(personne_id);
+
+CREATE TABLE IF NOT EXISTS dossier_personne (
+    dossier_id INTEGER NOT NULL REFERENCES dossier(id),
+    personne_id INTEGER NOT NULL REFERENCES personne(id),
+    principale INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(dossier_id, personne_id)
+);
+CREATE INDEX IF NOT EXISTS idx_dossier_personne_personne
+    ON dossier_personne(personne_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_dossier_personne_principale
+    ON dossier_personne(dossier_id) WHERE principale = 1;
 
 CREATE TABLE IF NOT EXISTS parametre (
     nom TEXT PRIMARY KEY,
@@ -181,8 +220,6 @@ MAX_SAUVEGARDES = 7
 #: colonne ici.
 MIGRATIONS_COLONNES: tuple[tuple[str, str, str], ...] = (
     ("suivi_activite", "ordre_saisie", "INTEGER NOT NULL DEFAULT 0"),
-    ("personne", "telephone", "TEXT"),
-    ("personne", "email", "TEXT"),
     ("personne", "date_passage_client", "TEXT"),
     (
         "suivi_activite",
@@ -210,12 +247,6 @@ MIGRATIONS_INDEX: tuple[tuple[str, str], ...] = (
         "idx_suivi_dossier",
         "CREATE INDEX IF NOT EXISTS idx_suivi_dossier "
         "ON suivi_activite(dossier_id)",
-    ),
-    (
-        "idx_personne_telephone",
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_personne_telephone "
-        "ON personne(telephone) "
-        "WHERE telephone IS NOT NULL AND telephone != ''",
     ),
     (
         "idx_personne_statut",
@@ -393,6 +424,14 @@ class BaseDonnees:
             "prestation"
         ):
             return True
+        # Ancienne base au format « un téléphone / un email » par
+        # personne (us-175) : la migration va copier puis supprimer
+        # les colonnes.
+        if "personne" in _noms and (
+            "telephone" in self._colonnes_table("personne")
+            or "email" in self._colonnes_table("personne")
+        ):
+            return True
         if "suivi_activite" in _noms:
             _colonnes = self._colonnes_table("suivi_activite")
             if (
@@ -442,9 +481,119 @@ class BaseDonnees:
         self._migrer_prestation_couples()
         for _, _requete in MIGRATIONS_INDEX:
             self.connexion.execute(_requete)
+        self._migrer_coordonnees_personne()
+        self._migrer_personnes_dossier()
         self._migrer_donnees_dossier()
         self._migrer_actions_deux_listes()
         self.connexion.commit()
+
+    def _migrer_coordonnees_personne(self) -> None:
+        """Copie ``personne.telephone`` / ``personne.email`` puis les retire.
+
+        Les bases au format antérieur (us-175) portent un téléphone et
+        un email uniques par personne, en colonnes : les valeurs non
+        vides migrent vers ``personne_telephone`` et ``personne_email``
+        (``INSERT OR IGNORE`` : l'index unique protège d'un doublon
+        historique, la première personne rencontrée conserve la
+        valeur), puis les colonnes sont supprimées (``DROP COLUMN``,
+        SQLite 3.35+ ; l'ancien index unique partiel disparaît avec sa
+        colonne). Idempotente : sans ces colonnes, rien n'est écrit.
+        """
+        _colonnes = self._colonnes_table("personne")
+        _ancien_telephone = "telephone" in _colonnes
+        _ancien_email = "email" in _colonnes
+        if not _ancien_telephone and not _ancien_email:
+            return
+        # L'ancien index unique partiel référence la colonne : SQLite
+        # refuse le DROP COLUMN tant qu'il existe.
+        self.connexion.execute("DROP INDEX IF EXISTS idx_personne_telephone")
+        self.connexion.commit()
+        self.connexion.execute("BEGIN")
+        try:
+            for _table, _colonne in (
+                ("personne_telephone", "telephone"),
+                ("personne_email", "email"),
+            ):
+                if _colonne not in _colonnes:
+                    continue
+                self.connexion.execute(
+                    f"INSERT OR IGNORE INTO {_table} (personne_id, valeur) "
+                    f"SELECT id, {_colonne} FROM personne "
+                    f"WHERE {_colonne} IS NOT NULL AND {_colonne} != ''"
+                )
+                _doublons = self.connexion.execute(
+                    f"SELECT COUNT(*) AS total FROM {_table}"
+                ).fetchone()["total"]
+                _sources = self.connexion.execute(
+                    f"SELECT COUNT(*) AS total FROM personne "
+                    f"WHERE {_colonne} IS NOT NULL AND {_colonne} != ''"
+                ).fetchone()["total"]
+                if _doublons < _sources:
+                    sys.stderr.write(
+                        f"Migration us-175 : {_sources - _doublons} "
+                        f"coordonnée(s) de {_colonne} en doublon entre "
+                        "personnes, seule la première a été conservée.\n"
+                    )
+                self.connexion.execute(
+                    f"ALTER TABLE personne DROP COLUMN {_colonne}"
+                )
+            self.connexion.execute("COMMIT")
+        except Exception:
+            self.connexion.execute("ROLLBACK")
+            raise
+
+    def _migrer_personnes_dossier(self) -> None:
+        """Peuple ``dossier_personne`` depuis ``dossier.personne_id``.
+
+        Bases au format antérieur à us-176 (une personne par dossier,
+        en colonne) : chaque dossier reçoit une ligne de rattachement
+        principale pour sa personne actuelle. Idempotente : un dossier
+        déjà rattaché à sa personne (ou ayant déjà une personne
+        principale) n'est pas touché, et un second démarrage n'écrit
+        rien. La colonne ``dossier.personne_id`` est ensuite resynchronisée
+        sur la personne principale de la table d'association (réparation
+        d'une éventuelle désynchronisation).
+
+        Une table ``dossier`` héritée sans clé primaire déclarée (base
+        reconstruite à l'ancienne, sans index sur ``id``) rend la
+        référence inutilisable : la passe est sautée, la colonne
+        ``personne_id`` restant la source de fait.
+        """
+        _colonnes = self.connexion.execute(
+            "PRAGMA table_info(dossier)"
+        ).fetchall()
+        if not any(_colonne["pk"] for _colonne in _colonnes):
+            return
+        self.connexion.execute(
+            """
+            INSERT INTO dossier_personne (dossier_id, personne_id, principale)
+            SELECT d.id, d.personne_id, 1
+            FROM dossier d
+            WHERE d.personne_id IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM dossier_personne dp
+                  WHERE dp.dossier_id = d.id
+                    AND dp.personne_id = d.personne_id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM dossier_personne dp2
+                  WHERE dp2.dossier_id = d.id AND dp2.principale = 1
+              )
+            """
+        )
+        self.connexion.execute(
+            """
+            UPDATE dossier
+            SET personne_id = (
+                SELECT dp.personne_id FROM dossier_personne dp
+                WHERE dp.dossier_id = dossier.id AND dp.principale = 1
+            )
+            WHERE EXISTS (
+                SELECT 1 FROM dossier_personne dp
+                WHERE dp.dossier_id = dossier.id AND dp.principale = 1
+            )
+            """
+        )
 
     def _migrer_prestation_couples(self) -> None:
         """Reconstruit la table ``prestation`` en entité (nom, détail).

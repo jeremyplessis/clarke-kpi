@@ -7,6 +7,45 @@ Chaque version est documentée avec ses principales fonctionnalités, correction
 
 ---
 
+## 🎉 **v1.3.0** *(20 décembre 2026)*
+
+### ✨ Nouvelles fonctionnalités
+
+- **Fusion de dossiers** : deux dossiers dupliqués (saisie en double) se regroupent désormais en un seul. Depuis l'écran du dossier à conserver (le **dossier cible**), le lien « **Fusionner** » de l'en-tête ouvre le choix du **dossier source** dans la liste des autres dossiers, une page de confirmation rappelle la fusion demandée, puis les personnes rattachées et les événements du source rejoignent le dossier cible et le dossier source est supprimé. Une personne déjà rattachée aux deux dossiers ne compte qu'une fois, et le contact principal de la cible est conservé.
+  *Dans l'écran d'un dossier, lien « Fusionner » à côté de la corbeille 🗑️ ; la fusion est définitive, mais aucun événement n'est perdu : seul le rattachement change*
+  *Dans `src/clarke_kpi/bdd/modeles.py` (`DossierRepository.fusionner()`), `src/clarke_kpi/web/routes.py` (`GET/POST /dossier/{id}/fusionner`), `src/clarke_kpi/web/gabarits/` (`fusion_dossier.html` nouveau, `dossier_detail.html`, `base.html`), `tests/test_bdd.py`, `tests/test_web.py`, `documentation/technique/architecture.md`, `documentation/utilisateur/saisie-suivi.md`*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/bdd/modeles.py`
+- `src/clarke_kpi/web/routes.py`, `src/clarke_kpi/web/gabarits/` (`fusion_dossier.html` nouveau, `dossier_detail.html`, `base.html`)
+- `tests/test_bdd.py`, `tests/test_web.py`
+- `documentation/technique/architecture.md`, `documentation/utilisateur/saisie-suivi.md`, `documentation/utilisateur/README.md`
+- `openspec/specs/fusion-dossiers/spec.md`, `openspec/changes/archive/2026-12-20-us-177-fusion-dossier/`
+
+#### :ticket: US concernées
+
+- us-177
+
+- **Rattachement de plusieurs personnes à un dossier** : un dossier peut désormais concerner plusieurs personnes (couple, famille), l'une d'elles étant le contact principal — son nom (à défaut téléphone, email, Instagram) apparaît sur la carte du dossier. Les personnes se gèrent depuis l'écran du dossier : lien « Ajouter une personne », 🗑️ pour détacher, ⭐ pour désigner le contact principal, clic sur la ligne pour modifier la fiche. La modification d'un dossier ne porte plus que la prestation. *Table `dossier_personne` (migration idempotente au démarrage, sauvegarde préalable)*
+  *Dans l'écran d'un dossier, section « Personnes du dossier » ; les filtres de personnes (nom, téléphone, email, statut) portent sur toutes les personnes rattachées*
+  *Dans `src/clarke_kpi/bdd/connexion.py` (table `dossier_personne`), `src/clarke_kpi/bdd/modeles.py`, `src/clarke_kpi/web/routes.py`, `src/clarke_kpi/web/gabarits/` (`dossier_detail.html`, `formulaire_personne_dossier.html`, `confirmation_detachement_personne.html`, `base.html`, `modifier_dossier.html`), `tests/test_bdd.py`, `tests/test_web.py`, `documentation/technique/architecture.md`, `documentation/utilisateur/saisie-suivi.md`*
+
+- **Modification de la gestion des personnes** : chaque personne peut désormais porter plusieurs numéros de téléphone, plusieurs adresses email et plusieurs comptes Instagram 📇
+  *Dans « + Dossier » et « ✏️ Modifier un dossier », les coordonnées se gèrent en lignes : le bouton « + » à droite du libellé (« Téléphone », « Email », « Instagram ») ajoute une ligne, l'icône 🗑️ à gauche supprime celle-ci, et la modification se fait directement dans la zone de saisie. Pour une personne connue, toutes ses coordonnées remontent automatiquement, une par ligne. Une coordonnée (numéro, email ou compte Instagram) ne peut être portée que par une seule personne : le dédoublonnage reste fiable, et une coordonnée déjà prise est refusée avec un message nommant la ligne en cause. Une personne doit posséder au moins une coordonnée pour être créée — et ne peut plus s'en retrouver dépourvue à la modification. Les filtres avancés « Téléphone » et « Email » de la liste des dossiers cherchent désormais parmi toutes les coordonnées de la personne. Au premier lancement qui suit la mise à jour, les téléphones et emails déjà enregistrés sont repris automatiquement (sauvegarde de la base créée avant la migration)*
+
+#### :file_folder: Fichiers impactés
+
+- `src/clarke_kpi/bdd/connexion.py` (nouvelles tables + migration), `src/clarke_kpi/bdd/modeles.py`
+- `src/clarke_kpi/web/routes.py`, `src/clarke_kpi/web/gabarits/` (`_coordonnees.html` nouveau, `base.html`, `nouveau_dossier.html`, `modifier_dossier.html`, `dossier_detail.html`)
+- `tests/test_bdd.py`, `tests/test_web.py`, `tests/test_sauvegarde_bdd.py`
+- `documentation/technique/architecture.md`, `documentation/utilisateur/saisie-suivi.md`
+- `openspec/specs/contacts-dossiers/spec.md`, `openspec/changes/archive/2026-12-20-feat-175-modif-gestion-personnes-jplessis/`
+
+#### :ticket: US concernées
+
+- us-175
+
 ## 🎉 **1.2.2** *(19 décembre 2026)*
 
 ### ✨ Nouvelles fonctionnalités
